@@ -7,9 +7,41 @@ from unittest.mock import patch, MagicMock
 from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 from . import poster_provider
+from .management.commands.diagnose_tmdb import certificate_details
 
 
 class PosterDiagnosticTests(SimpleTestCase):
+    @override_settings(TMDB_READ_ACCESS_TOKEN='private-test-token')
+    def test_command_reports_windows_certificate_reason_without_exposing_token(self):
+        error = ssl.SSLCertVerificationError('arbitrary private request text')
+        error.verify_code = 0x800B0109
+        error.verify_message = 'An untrusted root.\r\nprivate-test-token\x1b'
+        output = StringIO()
+        with patch('pages.poster_provider.build_opener') as opener:
+            opener.return_value.open.side_effect = URLError(error)
+            call_command('diagnose_tmdb', stdout=output)
+        result = output.getvalue()
+        self.assertIn('[TLS_CERTIFICATE]', result)
+        self.assertIn('0x800B0109', result)
+        self.assertIn('Motivo del certificado: An untrusted root. [oculto]', result)
+        self.assertIn('Fecha y hora del equipo:', result)
+        self.assertNotIn('private-test-token', result)
+        self.assertNotIn('arbitrary private request text', result)
+        self.assertNotIn('\x1b', result)
+
+    def test_certificate_diagnostic_does_not_fall_back_to_raw_exception_text(self):
+        error = ssl.SSLCertVerificationError('private request text')
+        self.assertEqual(certificate_details(URLError(error)), [])
+        self.assertEqual(certificate_details(URLError('private request text')), [])
+
+    def test_certificate_diagnostic_bounds_long_messages(self):
+        error = ssl.SSLCertVerificationError('unused')
+        error.verify_code = 10
+        error.verify_message = 'x' * 1000
+        lines = certificate_details(error)
+        self.assertEqual(lines[0], 'Código del certificado: 10')
+        self.assertEqual(lines[1], 'Motivo del certificado: ' + 'x' * 400)
+
     def test_standard_tls_fallback_still_requires_valid_certificate_and_hostname(self):
         with patch('pages.poster_provider.truststore', None):
             context = poster_provider.tls_context()
