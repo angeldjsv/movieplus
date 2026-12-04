@@ -6,9 +6,14 @@ import ssl
 import errno
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+
+try:
+    import truststore
+except ImportError:
+    truststore = None
 
 
 class PosterError(Exception):
@@ -41,6 +46,23 @@ class NoRedirect(HTTPRedirectHandler):
         raise PosterError('El proveedor devolvió una redirección inesperada.')
 
 
+def tls_context():
+    # Native trust uses Windows CryptoAPI, including system-managed chain building.
+    # The standard-library fallback remains verified while dependencies are installed.
+    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT) if truststore else ssl.create_default_context()
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.check_hostname = True
+    return context
+
+
+def https_opener():
+    return build_opener(HTTPSHandler(context=tls_context()), NoRedirect)
+
+
+def tls_backend_name():
+    return 'certificados del sistema (truststore)' if truststore else 'SSL estándar de Python; truststore no está instalado'
+
+
 def configured():
     return bool(getattr(settings, 'TMDB_READ_ACCESS_TOKEN', ''))
 
@@ -54,7 +76,7 @@ def api(path, params=None):
     request = Request('https://api.themoviedb.org/3/' + path + '?' + urlencode(params or {}),
                       headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json'})
     try:
-        with build_opener(NoRedirect).open(request, timeout=8) as response:
+        with https_opener().open(request, timeout=8) as response:
             content = response.read(1024 * 1024 + 1)
         if len(content) > 1024 * 1024:
             raise PosterError('La respuesta del proveedor es demasiado grande.')
@@ -107,7 +129,7 @@ def download(tmdb_id):
     details = api('movie/' + str(int(tmdb_id)), {'language': 'es-ES'})
     url = image_url(details.get('poster_path'))
     try:
-        with build_opener(NoRedirect).open(Request(url), timeout=8) as response:
+        with https_opener().open(Request(url), timeout=8) as response:
             content = response.read(5 * 1024 * 1024 + 1)
     except HTTPError as error:
         raise PosterError(f'El servidor de imágenes rechazó la descarga. [IMAGE_HTTP_{error.code}]') from None

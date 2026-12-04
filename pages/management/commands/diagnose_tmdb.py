@@ -9,6 +9,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         ready = poster_provider.configured()
         self.stdout.write('Token configurado en esta terminal: ' + ('sí' if ready else 'no'))
+        self.stdout.write('Verificación HTTPS: ' + poster_provider.tls_backend_name())
         if not ready:
             self.stdout.write('Usa la misma terminal donde configuraste el token y arrancaste MoviePlus.')
             return

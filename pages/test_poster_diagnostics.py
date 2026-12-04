@@ -10,6 +10,21 @@ from . import poster_provider
 
 
 class PosterDiagnosticTests(SimpleTestCase):
+    def test_standard_tls_fallback_still_requires_valid_certificate_and_hostname(self):
+        with patch('pages.poster_provider.truststore', None):
+            context = poster_provider.tls_context()
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    def test_native_tls_keeps_verification_enabled(self):
+        with patch('pages.poster_provider.truststore') as native:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            native.SSLContext.return_value = context
+            self.assertIs(poster_provider.tls_context(), context)
+            native.SSLContext.assert_called_once_with(ssl.PROTOCOL_TLS_CLIENT)
+            self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+            self.assertTrue(context.check_hostname)
+
     def test_safe_error_classification(self):
         cases = [
             (ssl.SSLCertVerificationError(1, 'private text'), 'TLS_CERTIFICATE'),

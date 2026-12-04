@@ -16,6 +16,8 @@ If the connection fails, stop the server with Ctrl+C and run `.\.venv\Scripts\py
 
 Only the official API host and image host are used; redirects and arbitrary image URLs are not accepted. Responses have timeouts and byte limits. Downloaded image content passes the same format/dimension validation as manual uploads. Tokens remain on the server. A failed download leaves the existing poster unchanged.
 
+The HTTP client uses a `truststore.SSLContext` when the dependency is installed, so Windows validates chains through its native CryptoAPI certificate store. Certificate validation and hostname checking remain required. Until installation, the fallback uses Python's verified default SSL context. Run `python -m pip install -r requirements.txt` in the project virtual environment and restart the process to activate the native backend. Never work around certificate errors by disabling verification. A genuinely expired, mismatched or untrusted certificate must still fail; the native backend is not a guarantee that every TLS error will disappear.
+
 The provider's required notice and logo are shown in the about/credits section and the connected search screen. Before public release, verify the logo asset still loads and review current provider terms.
 
 References: https://developer.themoviedb.org/docs/authentication-application, https://developer.themoviedb.org/docs/image-basics, https://developer.themoviedb.org/docs/faq and https://www.themoviedb.org/about/logos-attribution.
