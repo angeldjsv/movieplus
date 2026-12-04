@@ -18,7 +18,11 @@ document.querySelectorAll('select[data-star-rating]').forEach(select => {
     radio.setAttribute('aria-label', `${Number(option.value).toLocaleString('es')} de 5 estrellas`);
     const label = document.createElement('label'); label.htmlFor = radio.id;
     label.title = radio.getAttribute('aria-label'); label.className = index % 2 ? 'star-half right-half' : 'star-half';
-    const star = document.createElement('span'); star.textContent = '★'; star.setAttribute('aria-hidden', 'true'); label.append(star);
+    const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    star.setAttribute('viewBox', '0 0 24 24'); star.setAttribute('aria-hidden', 'true');
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    shape.setAttribute('d', 'M12 2.4 14.96 8.4 21.58 9.36 16.79 14.03 17.92 20.62 12 17.5 6.08 20.62 7.21 14.03 2.42 9.36 9.04 8.4Z');
+    star.append(shape); label.append(star);
     radio.addEventListener('change', () => { select.value = option.value; paint(Number(select.value)); selectedText(); });
     label.addEventListener('mouseenter', () => paint(Number(option.value)));
     group.append(radio, label);

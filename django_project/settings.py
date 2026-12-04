@@ -146,3 +146,6 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 LOGOUT_REDIRECT_URL = '/'
 LOGIN_REDIRECT_URL = '/'
 LOGIN_URL = 'login'
+
+# Optional external poster provider; never expose this value to templates.
+TMDB_READ_ACCESS_TOKEN = os.environ.get("TMDB_READ_ACCESS_TOKEN", "")

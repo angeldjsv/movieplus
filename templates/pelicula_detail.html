@@ -5,7 +5,7 @@
   <!-- Título principal -->
   <p><a href="{% url 'peliculas' %}">← Volver al catálogo</a></p>
   <h1 class="section-title text-accent mb-4">{{ pelicula.titulo }}</h1>
-  {% if perms.pages.change_pelicula %}<p><a href="{% url 'admin:pages_pelicula_change' pelicula.pk %}">Editar ficha de la película</a></p>{% endif %}
+  {% if perms.pages.change_pelicula %}<p><a href="{% url 'editor_edit' pelicula.pk %}">Editar ficha de la película</a></p>{% endif %}
 
   <!-- Tarjeta principal -->
   <div class="card bg-dark text-light border-0 shadow-sm p-4 mb-5">

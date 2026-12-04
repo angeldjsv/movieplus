@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, editor_views
 from .views import (
                     HomePageView,
                     AcercaPageView,
@@ -16,6 +16,11 @@ from django.conf.urls.static import static
 from django.contrib.auth.views import LogoutView
 
 urlpatterns = [
+    path('gestion/', editor_views.dashboard, name='editor_dashboard'),
+    path('gestion/nueva/', editor_views.add_movie, name='editor_add'),
+    path('gestion/importar/', editor_views.import_movies, name='editor_import'),
+    path('gestion/<int:pk>/editar/', editor_views.edit_movie, name='editor_edit'),
+    path('gestion/<int:pk>/portada/', editor_views.posters, name='editor_posters'),
     path('', HomePageView.as_view(), name='home'),
     path('acerca/', AcercaPageView.as_view(), name='acerca'),
     path('peliculas/', PeliculasPageView.as_view(), name='peliculas'),

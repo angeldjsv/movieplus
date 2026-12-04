@@ -28,6 +28,12 @@ class HomePageView(TemplateView):
 class AcercaPageView(TemplateView):
     template_name = "acerca.html"
 
+    def get_context_data(self, **kwargs):
+        from .poster_provider import configured
+        context = super().get_context_data(**kwargs)
+        context['tmdb_enabled'] = configured()
+        return context
+
 
 class PeliculasPageView(TemplateView):
     template_name = "peliculas.html"

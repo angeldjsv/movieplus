@@ -3,7 +3,7 @@
 {% block title %}Catálogo de películas · MoviePlus{% endblock %}
 {% block content %}
 <div class="section-heading"><div><p class="eyebrow">DESCUBRE ALGO QUE TE MUEVA</p><h1>Explora el catálogo</h1><p class="text-muted">Busca una historia, descubre otro género y comparte tu opinión.</p></div>
-{% if perms.pages.add_pelicula %}<a class="btn btn-outline-success" href="{% url 'admin:pages_pelicula_add' %}">+ Añadir película</a>{% endif %}</div>
+{% if perms.pages.add_pelicula %}<a class="btn btn-outline-success" href="{% url 'editor_add' %}">+ Añadir película</a>{% endif %}</div>
 <form method="get" action="{% url 'peliculas' %}" class="catalog-filters" data-live-catalog>
  <div class="catalog-search"><label for="q">Título o director</label><input id="q" name="q" value="{{ query }}" maxlength="100" placeholder="¿Qué película buscas?"></div>
  <div class="filter-options">

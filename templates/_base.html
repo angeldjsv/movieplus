@@ -14,7 +14,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <!-- CSS personalizado -->
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=5">
     
 
     {% block extra_head %}{% endblock %}
@@ -44,7 +44,7 @@
                 </ul>
 
                 <!-- Usuario a la derecha -->
-                {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}">Administración</a>{% endif %}
+                {% if user.is_staff and perms.pages.change_pelicula %}<a class="nav-link" href="{% url 'editor_dashboard' %}">Gestionar catálogo</a>{% endif %}
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                     {% if user.is_authenticated %}
                         {% with user.profile as perfil %}
