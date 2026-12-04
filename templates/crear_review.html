@@ -1,2 +1,5 @@
 {% extends '_base.html' %}
+{% load static %}
 {% block content %}<section class="form-shell"><p class="eyebrow">MOVIEPLUS · COMUNIDAD</p><h1>Tu opinión cuenta</h1><p class="text-muted">Comparte lo que te hizo sentir esta película.</p><p><a href="{% url 'pelicula_detail' pelicula.pk %}">← Volver a {{ pelicula.titulo }}</a></p><form method="post">{% csrf_token %}{% include 'components/form_fields.html' %}<button class="btn btn-accent" type="submit">Guardar reseña</button></form></section>{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/star-rating.js' %}" defer></script>{% endblock %}
