@@ -2,6 +2,12 @@ from django.contrib import admin, messages
 from django.db.models import Avg, Count
 from django.utils.html import format_html
 from django.templatetags.static import static
+from django.core import signing
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
+from django.urls import path
+from .catalog_import import preview_csv, apply_rows
 from .admin_forms import PeliculaAdminForm
 from .models import Pelicula, Profile, Review
 
@@ -11,6 +17,31 @@ admin.site.index_title = 'Gestiona el catálogo y la comunidad'
 
 @admin.register(Pelicula)
 class PeliculaAdmin(admin.ModelAdmin):
+    def get_urls(self):
+        return [path('import-csv/', self.admin_site.admin_view(self.import_csv), name='pages_pelicula_import_csv')] + super().get_urls()
+
+    def import_csv(self, request):
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+        context = {**self.admin_site.each_context(request), 'opts': self.model._meta, 'title': 'Importar películas'}
+        if request.method == 'POST':
+            try:
+                if request.POST.get('confirmation'):
+                    rows = signing.loads(request.POST['confirmation'], salt='movieplus-import', max_age=1800)
+                    created = apply_rows(rows)
+                    self.message_user(request, f'Importación completada: {created} películas añadidas.', messages.SUCCESS)
+                    return redirect('admin:pages_pelicula_changelist')
+                uploaded = request.FILES.get('csv')
+                if not uploaded:
+                    raise ValueError('Selecciona un archivo CSV.')
+                rows, skipped, errors = preview_csv(uploaded.read(512 * 1024 + 1))
+                context.update(rows=rows, skipped=skipped, errors=errors)
+                if rows and not errors:
+                    context['token'] = signing.dumps(rows, salt='movieplus-import', compress=True)
+            except (ValueError, signing.BadSignature) as error:
+                context['error'] = str(error) if isinstance(error, ValueError) else 'La confirmación expiró o no es válida. Previsualiza el CSV de nuevo.'
+        return TemplateResponse(request, 'admin/pages/pelicula/import_csv.html', context)
+
     form = PeliculaAdminForm
     list_display = ['titulo', 'anio_lanzamiento', 'genero', 'director', 'poster_status', 'community_rating', 'review_count']
     search_fields = ['titulo', 'director']
