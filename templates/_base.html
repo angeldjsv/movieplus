@@ -5,7 +5,7 @@
     {% static 'img/default-avatar.jpg' as default_avatar %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Movie+</title>
+    <title>{% block title %}MoviePlus · Cine y comunidad{% endblock %}</title>
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -14,12 +14,12 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <!-- CSS personalizado -->
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=2">
     
 
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-dark text-light" style="padding-top:70px;">
+<body class="text-light" style="padding-top:70px;"><a class="skip-link" href="#main-content">Saltar al contenido</a>
 
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top">
         <div class="container-fluid">
@@ -29,7 +29,7 @@
             </a>
 
             <!-- Botón hamburguesa -->
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Abrir menú de navegación">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
@@ -39,11 +39,12 @@
                 <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                     <li class="nav-item"><a class="nav-link" href="{% url 'peliculas' %}">Películas</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'top' %}">Top 10</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'reviews' %}">Reviews</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'reviews' %}">Reseñas</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'acerca' %}">Acerca</a></li>
                 </ul>
 
                 <!-- Usuario a la derecha -->
+                {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}">Administración</a>{% endif %}
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                     {% if user.is_authenticated %}
                         {% with user.profile as perfil %}
@@ -73,7 +74,7 @@
     </nav>
 
 
-    <div class="container mt-5">
+    <main id="main-content" class="site-main">
         {% if messages %}
             {% for message in messages %}
                 <div class="alert alert-info alert-dismissible fade show" role="alert">
@@ -87,17 +88,17 @@
         {% block content %}
 
         {% endblock %}
-    </div>
+    </main>
 
     <footer class="footer mt-5 py-4 text-center">
         <div class="social-icons">
-            <a href="https://www.instagram.com/movie.plus.ve?igsh=MWpqMGxlNHJ1Mm5xNA%3D%3D&utm_source=qr" target="_blank" class="social-link">
+            <a href="https://www.instagram.com/movie.plus.ve?igsh=MWpqMGxlNHJ1Mm5xNA%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" class="social-link">
                 <i class="fab fa-instagram"></i>
             </a>
-            <a href="https://www.tiktok.com/@movie.plus.ve?_t=ZM-8yrbSKU1XqI&_r=1" target="_blank" class="social-link">
+            <a href="https://www.tiktok.com/@movie.plus.ve?_t=ZM-8yrbSKU1XqI&_r=1" target="_blank" rel="noopener noreferrer" class="social-link">
                 <i class="fab fa-tiktok"></i>
             </a>
-            <a href="https://x.com/movieplus_ve?s=21" target="_blank" class="social-link">
+            <a href="https://x.com/movieplus_ve?s=21" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="X">
                 <i class="fab fa-x-twitter"></i>
             </a>
         </div>

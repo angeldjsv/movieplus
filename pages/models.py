@@ -65,7 +65,7 @@ class Pelicula(models.Model):
 
     @property
     def promedio_rating(self):
-        promedio = self.reviews.aggregate(promedio=Avg('rating'))['promedio']
+        promedio = self._rating if hasattr(self, '_rating') else self.reviews.aggregate(promedio=Avg('rating'))['promedio']
         return round(promedio, 1) if promedio is not None else 0
     
     @property
@@ -82,7 +82,7 @@ class Pelicula(models.Model):
     
     @property
     def total_reviews(self):
-        return self.reviews.count()
+        return self._review_count if hasattr(self, '_review_count') else self.reviews.count()
 
 
     

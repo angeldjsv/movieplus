@@ -20,4 +20,8 @@
     </div>
   </div>
 </div>
+<section class="mt-5"><h2>Mis reseñas</h2>
+{% for review in my_reviews %}<article class="card p-3 mb-3"><h3><a href="{% url 'pelicula_detail' review.pelicula_id %}">{{ review.pelicula.titulo }}</a></h3><p>★ {{ review.rating }} / 5 · {{ review.fecha_creacion|date:'d M Y' }}</p><p>{{ review.comentario }}</p><a href="{% url 'crear_review' review.pelicula_id %}">Editar mi reseña</a></article>{% empty %}<p class="text-muted">Todavía no has escrito reseñas. <a href="{% url 'peliculas' %}">Encuentra tu primera película</a>.</p>{% endfor %}
+<nav class="paginacion-box" aria-label="Mis reseñas">{% if my_reviews.has_previous %}<a href="?page={{ my_reviews.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ my_reviews.number }} de {{ my_reviews.paginator.num_pages }}</span>{% if my_reviews.has_next %}<a href="?page={{ my_reviews.next_page_number }}">Siguiente</a>{% endif %}</nav>
+</section>
 {% endblock %}

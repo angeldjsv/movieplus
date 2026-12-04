@@ -18,6 +18,12 @@ from .ratings import calcular_estrellas
 class HomePageView(TemplateView):
     template_name = "home.html"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        movies = Pelicula.objects.annotate(_rating=Avg('reviews__rating'), _review_count=Count('reviews'))
+        context.update(movie_count=movies.count(), featured_movies=movies.order_by('-anio_lanzamiento', 'titulo')[:4])
+        return context
+
 
 class AcercaPageView(TemplateView):
     template_name = "acerca.html"
@@ -28,7 +34,7 @@ class PeliculasPageView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        peliculas = Pelicula.objects.all()
+        peliculas = Pelicula.objects.annotate(_rating=Avg('reviews__rating'), _review_count=Count('reviews'))
         query = self.request.GET.get("q", "").strip()[:100]
         genero = self.request.GET.get("genero", "")
         decada = self.request.GET.get("decada", "")
@@ -55,7 +61,7 @@ class PeliculasPageView(TemplateView):
         params = self.request.GET.copy()
         params.pop("page", None)
         context.update(page_obj=page_obj, query=query, generos=Pelicula.GENEROS_CHOICES,
-                       pagination_query=params.urlencode())
+                       pagination_query=params.urlencode(), decades=range((datetime.now().year // 10) * 10, 1840, -10))
         return context
 
 
@@ -107,7 +113,9 @@ def crear_review(request, pk):
 @login_required
 def my_profile(request):
     perfil, _ = Profile.objects.get_or_create(user=request.user)
-    return render(request, "my_profile.html", {"perfil": perfil})
+    reviews = Review.objects.filter(user=request.user).select_related('pelicula').order_by('-fecha_creacion', '-pk')
+    page_obj = Paginator(reviews, 10).get_page(request.GET.get('page'))
+    return render(request, "my_profile.html", {"perfil": perfil, "my_reviews": page_obj})
 
 
 @login_required
