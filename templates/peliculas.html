@@ -1,17 +1,20 @@
 {% extends '_base.html' %}
+{% load static %}
 {% block title %}Catálogo de películas · MoviePlus{% endblock %}
 {% block content %}
 <div class="section-heading"><div><p class="eyebrow">DESCUBRE ALGO QUE TE MUEVA</p><h1>Explora el catálogo</h1><p class="text-muted">Busca una historia, descubre otro género y comparte tu opinión.</p></div>
 {% if perms.pages.add_pelicula %}<a class="btn btn-outline-success" href="{% url 'admin:pages_pelicula_add' %}">+ Añadir película</a>{% endif %}</div>
-<form method="get" class="catalog-filters">
+<form method="get" action="{% url 'peliculas' %}" class="catalog-filters" data-live-catalog>
  <div class="catalog-search"><label for="q">Título o director</label><input id="q" name="q" value="{{ query }}" maxlength="100" placeholder="¿Qué película buscas?"></div>
- <details {% if request.GET.genero or request.GET.decada or request.GET.orden %}open{% endif %}><summary>Filtros y orden</summary><div class="filter-options">
+ <div class="filter-options">
  <div><label for="genero">Género</label><select id="genero" name="genero"><option value="">Todos</option>{% for value,label in generos %}<option value="{{ value }}" {% if request.GET.genero == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
  <div><label for="decada">Década</label><select id="decada" name="decada"><option value="">Todas</option>{% for value in decades %}<option value="{{ value }}" {% if request.GET.decada == value|stringformat:'s' %}selected{% endif %}>{{ value }}s</option>{% endfor %}</select></div>
- <div><label for="orden">Ordenar</label><select id="orden" name="orden"><option value="titulo_asc">Título: A–Z</option><option value="titulo_desc" {% if request.GET.orden == 'titulo_desc' %}selected{% endif %}>Título: Z–A</option><option value="fecha_desc" {% if request.GET.orden == 'fecha_desc' %}selected{% endif %}>Más recientes</option><option value="fecha_asc" {% if request.GET.orden == 'fecha_asc' %}selected{% endif %}>Más antiguas</option></select></div></div></details>
- <div class="filter-actions"><button class="btn btn-accent" type="submit">Buscar películas</button><a href="{% url 'peliculas' %}">Limpiar filtros</a></div>
+ <div><label for="orden">Ordenar</label><select id="orden" name="orden"><option value="titulo_asc">Título: A–Z</option><option value="titulo_desc" {% if request.GET.orden == 'titulo_desc' %}selected{% endif %}>Título: Z–A</option><option value="fecha_desc" {% if request.GET.orden == 'fecha_desc' %}selected{% endif %}>Más recientes</option><option value="fecha_asc" {% if request.GET.orden == 'fecha_asc' %}selected{% endif %}>Más antiguas</option></select></div></div>
+ <div class="filter-actions"><button class="btn btn-accent" type="submit">Buscar películas</button><a href="{% url 'peliculas' %}" data-catalog-link>Limpiar filtros</a></div>
 </form>
-<p class="result-count" role="status">{{ page_obj.paginator.count }} película{{ page_obj.paginator.count|pluralize }} encontrada{{ page_obj.paginator.count|pluralize }}</p>
+<p id="catalog-status" class="helptext" role="status" aria-live="polite">Los filtros se pueden combinar.</p>
+<section id="catalog-results"><p class="result-count" role="status">{{ page_obj.paginator.count }} película{{ page_obj.paginator.count|pluralize }} encontrada{{ page_obj.paginator.count|pluralize }}</p>
 <div class="movie-grid">{% for pelicula in page_obj %}{% include 'components/movie_card.html' %}{% empty %}<div class="empty-state"><h2>No se encontraron películas</h2><p>Prueba otro título o cambia los filtros.</p><a href="{% url 'peliculas' %}">Ver todo el catálogo</a></div>{% endfor %}</div>
-<nav class="paginacion-box" aria-label="Páginas del catálogo">{% if page_obj.has_previous %}<a class="paginacion-btn" href="?{{ pagination_query }}&page={{ page_obj.previous_page_number }}">← Anterior</a>{% endif %}<span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="paginacion-btn" href="?{{ pagination_query }}&page={{ page_obj.next_page_number }}">Siguiente →</a>{% endif %}</nav>
-{% endblock %}
+<nav class="paginacion-box" aria-label="Páginas del catálogo">{% if page_obj.has_previous %}<a data-catalog-link class="paginacion-btn" href="?{{ pagination_query }}&page={{ page_obj.previous_page_number }}">← Anterior</a>{% endif %}<span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a data-catalog-link class="paginacion-btn" href="?{{ pagination_query }}&page={{ page_obj.next_page_number }}">Siguiente →</a>{% endif %}</nav>
+</section>{% endblock %}
+{% block scripts %}<script src="{% static 'js/catalog.js' %}" defer></script>{% endblock %}

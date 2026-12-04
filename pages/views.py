@@ -139,6 +139,10 @@ class TopPageView(TemplateView):
             return (reviews.values("pelicula__id", "pelicula__titulo", "pelicula__anio_lanzamiento")
                     .annotate(promedio=Avg("rating"), total=Count("id"))
                     .order_by("-promedio", "-total", "pelicula__titulo", "pelicula__id")[:10])
+        movies = Pelicula.objects.annotate(_rating=Avg('reviews__rating'), _review_count=Count('reviews'))
+        context.update(favorites=movies.filter(_review_count__gt=0).order_by('-_rating', '-_review_count', 'titulo')[:8],
+                       recent=movies.order_by('-anio_lanzamiento', 'titulo')[:4],
+                       genres=Pelicula.GENEROS_CHOICES)
         context.update(
             top_del_año=ranking(Review.objects.filter(
                 fecha_creacion__year=year, pelicula__anio_lanzamiento=year)),

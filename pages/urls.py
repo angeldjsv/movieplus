@@ -20,6 +20,7 @@ urlpatterns = [
     path('acerca/', AcercaPageView.as_view(), name='acerca'),
     path('peliculas/', PeliculasPageView.as_view(), name='peliculas'),
     path('reviews/', ReviewsPageView.as_view(), name='reviews'),
+    path('descubrir/', TopPageView.as_view(), name='descubrir'),
     path('top/', TopPageView.as_view(), name='top'),
     path('signup/', views.SignupView.as_view(), name='signup'),
     path('login/', LoginView.as_view(), name='login'),
