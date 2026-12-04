@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, editor_views
 from .views import (
                     HomePageView,
                     AcercaPageView,
@@ -16,10 +16,16 @@ from django.conf.urls.static import static
 from django.contrib.auth.views import LogoutView
 
 urlpatterns = [
+    path('gestion/', editor_views.dashboard, name='editor_dashboard'),
+    path('gestion/nueva/', editor_views.add_movie, name='editor_add'),
+    path('gestion/importar/', editor_views.import_movies, name='editor_import'),
+    path('gestion/<int:pk>/editar/', editor_views.edit_movie, name='editor_edit'),
+    path('gestion/<int:pk>/portada/', editor_views.posters, name='editor_posters'),
     path('', HomePageView.as_view(), name='home'),
     path('acerca/', AcercaPageView.as_view(), name='acerca'),
     path('peliculas/', PeliculasPageView.as_view(), name='peliculas'),
     path('reviews/', ReviewsPageView.as_view(), name='reviews'),
+    path('descubrir/', TopPageView.as_view(), name='descubrir'),
     path('top/', TopPageView.as_view(), name='top'),
     path('signup/', views.SignupView.as_view(), name='signup'),
     path('login/', LoginView.as_view(), name='login'),
@@ -28,4 +34,4 @@ urlpatterns = [
     path('peliculas/<int:pk>/review/', views.crear_review, name='crear_review'),
     path('my_profile/', my_profile, name='my_profile'),
     path('editar_perfil/', editar_perfil, name='editar_perfil'),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+]

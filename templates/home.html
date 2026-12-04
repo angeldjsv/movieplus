@@ -1,13 +1,13 @@
 {% extends '_base.html' %}
-
+{% block title %}Descubre tu próxima película · MoviePlus{% endblock %}
 {% block content %}
-<div class="container mt-5">
-  <div class="card bg-dark text-light border-0 shadow-lg mx-auto text-center" style="max-width: 700px;">
-    <div class="card-body py-5">
-      <h1 class="mb-4">🎬 Bienvenido a <span class="text-success">MoviePlus</span></h1>
-      <p class="lead mb-4">Tu espacio para descubrir, reseñar y disfrutar películas con estilo.</p>
-      <a href="{% url 'top' %}" class="btn btn-success btn-lg px-5">Explorar películas</a>
-    </div>
-  </div>
-</div>
+<section class="home-hero">
+ <div><p class="eyebrow">PARA QUIENES DISFRUTAN DEL CINE</p><h1>Tu próxima película.<br><span>Tu propia opinión.</span></h1>
+ <p class="hero-description">Explora el catálogo, descubre qué piensa la comunidad y comparte las historias que se quedan contigo.</p>
+ <div class="hero-actions"><a class="btn btn-accent" href="{% url 'peliculas' %}">Explorar películas <span aria-hidden="true">↗</span></a><a class="btn btn-outline-success" href="{% url 'top' %}">Ver las mejor valoradas</a></div>
+ <p class="hero-note">{{ movie_count }} películas para descubrir · Las valoraciones las escribe la comunidad.</p></div>
+ <div class="hero-posters" aria-hidden="true">{% for pelicula in featured_movies|slice:':3' %}<img src="{{ pelicula.poster_url }}" alt="" width="200" height="300">{% endfor %}</div>
+</section>
+<section><div class="section-heading"><div><p class="eyebrow">EMPIEZA A EXPLORAR</p><h2>Historias para tu próxima sesión</h2></div><a href="{% url 'peliculas' %}">Ver catálogo →</a></div>
+<div class="movie-grid">{% for pelicula in featured_movies %}{% include 'components/movie_card.html' %}{% empty %}<p>El catálogo está en preparación. Vuelve pronto.</p>{% endfor %}</div></section>
 {% endblock %}

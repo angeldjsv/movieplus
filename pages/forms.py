@@ -12,6 +12,12 @@ class ProfileForm(forms.ModelForm):
         }
 
 class ReviewForm(forms.ModelForm):
+    def clean_rating(self):
+        rating = self.cleaned_data['rating']
+        if rating * 2 != int(rating * 2):
+            raise forms.ValidationError('Elige una puntuación en pasos de media estrella.')
+        return rating
+
     class Meta:
         model = Review
         fields = ['comentario', 'rating']
@@ -24,8 +30,8 @@ class ReviewForm(forms.ModelForm):
             }),
             'rating': forms.Select(attrs={
                 'class': 'form-select bg-dark text-light border border-secondary rounded-3',
-                'style': 'font-size:15px;'
-            }, choices=[(x / 2, f"{x / 2} ⭐") for x in range(1, 11)])
+                'style': 'font-size:15px;', 'data-star-rating': 'true'
+            }, choices=[('', 'Elige una puntuación')] + [(x / 2, f"{x / 2} ⭐") for x in range(1, 11)])
         }
 
 class RegistroForm(UserCreationForm):

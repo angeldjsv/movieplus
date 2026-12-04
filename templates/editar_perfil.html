@@ -1,12 +1,2 @@
-{% extends "_base.html" %}
-{% load static %}
-
-{% block content %}
-<h2>Editar Perfil</h2>
-
-<form method="POST" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Guardar cambios</button>
-</form>
-{% endblock %}
+{% extends '_base.html' %}
+{% block content %}<section class="form-shell"><p class="eyebrow">MOVIEPLUS · COMUNIDAD</p><h1>Edita tu perfil</h1><p class="text-muted">Cuéntale a la comunidad un poco sobre ti.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include 'components/form_fields.html' %}<button class="btn btn-accent" type="submit">Guardar cambios</button></form></section>{% endblock %}

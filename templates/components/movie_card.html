@@ -1,0 +1,7 @@
+<article class="movie-tile">
+  <a class="movie-art" href="{% url 'pelicula_detail' pelicula.pk %}"><img loading="lazy" width="600" height="900" src="{{ pelicula.poster_url }}" alt="Póster de {{ pelicula.titulo }}"></a>
+  <div class="movie-copy"><p class="eyebrow">{{ pelicula.anio_lanzamiento }} · {{ pelicula.get_genero_display }}</p>
+  <h3><a href="{% url 'pelicula_detail' pelicula.pk %}">{{ pelicula.titulo }}</a></h3>
+  <p class="movie-summary">{{ pelicula.descripcion|truncatewords:18 }}</p>
+  <p class="movie-score">{% if pelicula.total_reviews %}★ {{ pelicula.promedio_rating|floatformat:1 }} <span>/ 5 · {{ pelicula.total_reviews }} reseña{{ pelicula.total_reviews|pluralize }}</span>{% else %}<span>Aún sin valoraciones</span>{% endif %}</p></div>
+</article>
