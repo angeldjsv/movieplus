@@ -20,27 +20,23 @@
 
 
     <form method="get" class="row g-3 align-items-end">
+        <div class="col-12"><label for="q" class="form-label">Título o director</label>
+        <input id="q" name="q" value="{{ query }}" maxlength="100" class="form-control" placeholder="Buscar películas">
+        </div>
+        <div class="col-12"><label for="orden" class="form-label">Ordenar</label>
+        <select id="orden" name="orden" class="form-select">
+        <option value="titulo_asc">Título: A–Z</option>
+        <option value="titulo_desc" {% if request.GET.orden == "titulo_desc" %}selected{% endif %}>Título: Z–A</option>
+        <option value="fecha_desc" {% if request.GET.orden == "fecha_desc" %}selected{% endif %}>Más recientes</option>
+        <option value="fecha_asc" {% if request.GET.orden == "fecha_asc" %}selected{% endif %}>Más antiguas</option>
+        </select></div>
         <div class="col-md-6 col-lg-4">
             <label for="genero" class="form-label text-light">Género:</label>
             <select name="genero" id="genero" class="form-select">
                 <option value="">Todos</option>
-                <option value="accion" {% if request.GET.genero == "accion" %}selected{% endif %}>Acción</option>
-                <option value="aventura" {% if request.GET.genero == "aventura" %}selected{% endif %}>Aventura</option>
-                <option value="biografia" {% if request.GET.genero == "biografia" %}selected{% endif %}>Biografía</option>
-                <option value="comedia" {% if request.GET.genero == "comedia" %}selected{% endif %}>Comedia</option>
-                <option value="crimen" {% if request.GET.genero == "crimen" %}selected{% endif %}>Crimen</option>
-                <option value="deporte" {% if request.GET.genero == "deporte" %}selected{% endif %}>Deporte</option>
-                <option value="drama" {% if request.GET.genero == "drama" %}selected{% endif %}>Drama</option>
-                <option value="documental" {% if request.GET.genero == "documental" %}selected{% endif %}>Documental</option>
-                <option value="terror" {% if request.GET.genero == "terror" %}selected{% endif %}>Terror</option>
-                <option value="ciencia_ficcion" {% if request.GET.genero == "ciencia_ficcion" %}selected{% endif %}>Ciencia Ficción</option>
-                <option value="animacion" {% if request.GET.genero == "animacion" %}selected{% endif %}>Animación</option>
-                <option value="romance" {% if request.GET.genero == "romance" %}selected{% endif %}>Romance</option>
-                <option value="fantasia" {% if request.GET.genero == "fantasia" %}selected{% endif %}>Fantasía</option>
-                <option value="misterio" {% if request.GET.genero == "misterio" %}selected{% endif %}>Misterio</option>
-                <option value="historia" {% if request.GET.genero == "historia" %}selected{% endif %}>Historia</option>
-                <option value="musical" {% if request.GET.genero == "musical" %}selected{% endif %}>Musical</option>
-                <option value="guerra" {% if request.GET.genero == "guerra" %}selected{% endif %}>Guerra</option>
+                {% for value, label in generos %}
+                <option value="{{ value }}" {% if request.GET.genero == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
             </select>
         </div>
 
@@ -72,7 +68,7 @@
             <div class="row g-0 align-items-center">
                 <div class="col-md-4 d-flex justify-content-center align-items-center poster-wrapper">
                     <a href="{% url 'pelicula_detail' pk=pelicula.pk %}">
-                        <img src="{{ pelicula.imagen.url }}" alt="{{ pelicula.titulo }}" class="poster-img">
+                        <img src="{{ pelicula.poster_url }}" alt="{{ pelicula.titulo }}" class="poster-img">
                     </a>
                 </div>
                 <div class="col-md-8">
@@ -86,13 +82,15 @@
                 </div>
             </div>
         </div>
+    {% empty %}
+        <p>No se encontraron películas. <a href="{% url 'peliculas' %}">Limpiar filtros</a></p>
     {% endfor %}
 </div>
 
 <!-- 📄 Controles de paginación -->
 <div class="paginacion-box">
   {% if page_obj.has_previous %}
-    <a class="paginacion-btn" href="?{% if request.GET.genero %}genero={{ request.GET.genero }}&{% endif %}{% if request.GET.decada %}decada={{ request.GET.decada }}&{% endif %}page={{ page_obj.previous_page_number }}">⟵ Anterior</a>
+    <a class="paginacion-btn" href="?{{ pagination_query }}&page={{ page_obj.previous_page_number }}">⟵ Anterior</a>
   {% else %}
     <span class="paginacion-btn disabled">⟵ Anterior</span>
   {% endif %}
@@ -100,7 +98,7 @@
   <span class="paginacion-info">Página <strong>{{ page_obj.number }}</strong> de <strong>{{ page_obj.paginator.num_pages }}</strong></span>
 
   {% if page_obj.has_next %}
-    <a class="paginacion-btn" href="?{% if request.GET.genero %}genero={{ request.GET.genero }}&{% endif %}{% if request.GET.decada %}decada={{ request.GET.decada }}&{% endif %}page={{ page_obj.next_page_number }}">Siguiente ⟶</a>
+    <a class="paginacion-btn" href="?{{ pagination_query }}&page={{ page_obj.next_page_number }}">Siguiente ⟶</a>
   {% else %}
     <span class="paginacion-btn disabled">Siguiente ⟶</span>
   {% endif %}

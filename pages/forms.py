@@ -12,6 +12,12 @@ class ProfileForm(forms.ModelForm):
         }
 
 class ReviewForm(forms.ModelForm):
+    def clean_rating(self):
+        rating = self.cleaned_data['rating']
+        if rating * 2 != int(rating * 2):
+            raise forms.ValidationError('Elige una puntuación en pasos de media estrella.')
+        return rating
+
     class Meta:
         model = Review
         fields = ['comentario', 'rating']

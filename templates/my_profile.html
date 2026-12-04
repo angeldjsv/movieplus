@@ -1,11 +1,12 @@
 {% extends '_base.html' %}
+{% load static %}
 
 {% block content %}
 <div class="container mt-5">
   <div class="card bg-dark text-light shadow-lg border-0 mx-auto" style="max-width: 600px;">
     <div class="card-body text-center">
-      {% if perfil.avatar and perfil.avatar.url %}
-        <img src="{{ perfil.avatar.url }}" alt="Avatar" class="rounded-circle mb-3"
+      {% if perfil.avatar_url %}
+        <img src="{{ perfil.avatar_url }}" alt="Avatar" class="rounded-circle mb-3"
           style="width: 120px; height: 120px; object-fit: cover; border: 3px solid #4CAF50;">
       {% else %}
         <img src="{% static 'img/default-avatar.jpg' %}" alt="Avatar por defecto" class="rounded-circle mb-3"

@@ -28,4 +28,4 @@ urlpatterns = [
     path('peliculas/<int:pk>/review/', views.crear_review, name='crear_review'),
     path('my_profile/', my_profile, name='my_profile'),
     path('editar_perfil/', editar_perfil, name='editar_perfil'),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+]

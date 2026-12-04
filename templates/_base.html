@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     {% load static %}
+    {% static 'img/default-avatar.jpg' as default_avatar %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Movie+</title>
@@ -48,7 +49,7 @@
                         {% with user.profile as perfil %}
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="perfilDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <img src="{{ perfil.avatar.url }}" alt="Avatar" class="rounded-circle border border-success me-2" style="width: 32px; height: 32px;">
+                                    <img src="{{ perfil.avatar_url|default:default_avatar }}" alt="Avatar" class="rounded-circle border border-success me-2" style="width: 32px; height: 32px;">
                                     {{ user.username }}
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end bg-dark border-0 shadow" aria-labelledby="perfilDropdown">
@@ -100,7 +101,7 @@
                 <i class="fab fa-x-twitter"></i>
             </a>
         </div>
-        <p class="footer-text mt-3">© 2025 MoviePlus. Todos los derechos reservados.</p>
+        <p class="footer-text mt-3">© {% now 'Y' %} MoviePlus. Todos los derechos reservados.</p>
     </footer>
     
 

@@ -10,13 +10,13 @@
     <div class="row g-4 align-items-center">
       <!-- Imagen -->
       <div class="col-md-4 text-center">
-        <img src="{{ pelicula.imagen.url }}" alt="{{ pelicula.titulo }}" class="img-fluid rounded shadow">
+        <img src="{{ pelicula.poster_url }}" alt="{{ pelicula.titulo }}" class="img-fluid rounded shadow">
       </div>
 
       <!-- Detalles -->
       <div class="col-md-8">
         <h2 class="mb-2">{{ pelicula.titulo }}</h2>
-        <p class="text-muted mb-3">{{ pelicula.anio }} • {{ pelicula.duracion }} min • {{ pelicula.genero }}</p>
+        <p class="text-muted mb-3">{{ pelicula.anio_lanzamiento }} • {{ pelicula.get_genero_display }} • {{ pelicula.director }}</p>
         <p class="mb-4">{{ pelicula.descripcion }}</p>
 
 <!-- Promedio de estrellas con SVG -->
@@ -57,7 +57,11 @@
 
 
         <!-- Botón reseña -->
-        <a href="{% url 'crear_review' pelicula.id %}" class="btn btn-outline-success">Escribir reseña</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'crear_review' pelicula.id %}" class="btn btn-outline-success">Escribir o editar mi reseña</a>
+        {% else %}
+        <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-outline-success">Inicia sesión para escribir una reseña</a>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -69,7 +73,7 @@
       <!-- Usuario, avatar y fecha -->
       <div class="d-flex align-items-center mb-3">
         <!-- Avatar -->
-        <img src="{{ review.user.profile.avatar.url }}" alt="{{ review.user.username }}"
+        <img src="{{ review.user.profile.avatar_url }}" alt="{{ review.user.username }}"
             class="rounded-circle me-3 shadow-sm border border-secondary"
             width="52" height="52" style="object-fit: cover;">
 

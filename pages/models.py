@@ -1,10 +1,10 @@
 from django.db import models
-from django.db.models import Model, Avg
+from django.db.models import Avg
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator, MaxValueValidator
-from datetime import datetime
-from math import floor
+from django.templatetags.static import static
+from .ratings import calcular_estrellas
+from .validators import validate_release_year
 
 class Pelicula(models.Model):
     GENEROS_CHOICES = [
@@ -42,7 +42,7 @@ class Pelicula(models.Model):
         default=2000,
         validators=[
             MinValueValidator(1850),
-            MaxValueValidator(datetime.now().year)
+            validate_release_year
         ]
     )
     director = models.CharField(max_length=100, default='Desconocido')
@@ -58,31 +58,41 @@ class Pelicula(models.Model):
         return self.titulo
 
     @property
+    def poster_url(self):
+        if self.imagen and self.imagen.storage.exists(self.imagen.name):
+            return self.imagen.url
+        return static('img/poster-placeholder.svg')
+
+    @property
     def promedio_rating(self):
         promedio = self.reviews.aggregate(promedio=Avg('rating'))['promedio']
         return round(promedio, 1) if promedio is not None else 0
     
     @property
     def estrellas_completas(self):
-        return floor(self.promedio_rating)
+        return calcular_estrellas(self.promedio_rating)[0]
 
     @property
     def media_estrella(self):
-        resto = self.promedio_rating - self.estrellas_completas
-        return 1 if 0.25 <= resto < 0.75 else 0
+        return calcular_estrellas(self.promedio_rating)[1]
 
     @property
     def estrellas_vacias(self):
-        return 5 - self.estrellas_completas - self.media_estrella
+        return calcular_estrellas(self.promedio_rating)[2]
     
     @property
     def total_reviews(self):
         return self.reviews.count()
 
 
-User = get_user_model()
     
 class Profile(models.Model):
+    @property
+    def avatar_url(self):
+        if self.avatar and self.avatar.storage.exists(self.avatar.name):
+            return self.avatar.url
+        return static('img/default-avatar.jpg')
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     avatar = models.ImageField(upload_to='avatars/', default='avatars/default.jpg', blank=True, null=True)
     bio = models.TextField(blank=True)
@@ -91,6 +101,13 @@ class Profile(models.Model):
         return f"Perfil de {self.user.username}"
 
 class Review(models.Model):
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['pelicula', 'user'], name='one_review_per_user_movie'),
+            models.CheckConstraint(condition=models.Q(rating__gte=0.5, rating__lte=5),
+                                   name='review_rating_range'),
+        ]
+
     pelicula = models.ForeignKey(Pelicula, on_delete=models.CASCADE, related_name='reviews')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     rating = models.DecimalField(

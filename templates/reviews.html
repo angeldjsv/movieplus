@@ -9,7 +9,7 @@
     <div class="card bg-dark text-light border border-success border-opacity-25 shadow-sm mb-4 p-3 rounded-4">
         <!-- Usuario, avatar y fecha -->
         <div class="d-flex align-items-center mb-3">
-            <img src="{{ review.user.profile.avatar.url }}" alt="{{ review.user.username }}"
+            <img src="{{ review.user.profile.avatar_url }}" alt="{{ review.user.username }}"
                 class="rounded-circle me-3 shadow-sm border border-secondary"
                 width="52" height="52" style="object-fit: cover;">
             <div>
@@ -48,6 +48,7 @@
             {% endfor %}
         </div>
 
+        <p><a href="{% url 'pelicula_detail' review.pelicula_id %}">{{ review.pelicula.titulo }}</a></p>
         <!-- Comentario -->
         {% if review.comentario %}
             <p class="mb-0 text-light">{{ review.comentario }}</p>
@@ -57,4 +58,7 @@
     <p class="text-muted">No hay reseñas aún.</p>
 {% endfor %}
 
+{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+<span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+{% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
 {% endblock %}
