@@ -12,6 +12,8 @@ The adapter is implemented but stays disabled until `TMDB_READ_ACCESS_TOKEN` is 
 
 Once configured, open **Buscar portada**, search the movie's title and year, then choose **Usar esta portada**. Searching is read-only; a separate authenticated POST downloads and applies the selected poster. Movie descriptions and community ratings are preserved. This increment handles one confirmed title at a time, not unattended bulk poster replacement.
 
+If the connection fails, stop the server with Ctrl+C and run `.\.venv\Scripts\python.exe manage.py diagnose_tmdb` in the same terminal where the token was set. It reports whether the token exists and a sanitized failure category (DNS, TLS certificate, timeout, network permissions or HTTP authentication), never its value. Then restart the server from that same terminal. A test run inside an automation sandbox cannot establish whether the owner's interactive server has the same network permissions. Diagnose the actual server environment before changing DNS, proxy or certificate configuration.
+
 Only the official API host and image host are used; redirects and arbitrary image URLs are not accepted. Responses have timeouts and byte limits. Downloaded image content passes the same format/dimension validation as manual uploads. Tokens remain on the server. A failed download leaves the existing poster unchanged.
 
 The provider's required notice and logo are shown in the about/credits section and the connected search screen. Before public release, verify the logo asset still loads and review current provider terms.

@@ -1,6 +1,9 @@
 """TMDB adapter: fixed hosts, bounded responses and server-only credentials."""
 import json
 import re
+import socket
+import ssl
+import errno
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -10,6 +13,27 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 class PosterError(Exception):
     pass
+
+
+def connection_message(error, target='la API de TMDB'):
+    """Classify failures without echoing URLs, headers, tokens or proxy credentials."""
+    reason = getattr(error, 'reason', error)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return f'No se pudo verificar el certificado HTTPS de {target}. [TLS_CERTIFICATE]'
+    if isinstance(reason, ssl.SSLError):
+        return f'Falló la conexión segura con {target}. [TLS_CONNECTION]'
+    if isinstance(reason, socket.gaierror):
+        return f'No se pudo resolver el nombre del servidor de {target}. [DNS]'
+    if isinstance(reason, (TimeoutError, socket.timeout)):
+        return f'El servidor de {target} no respondió dentro del tiempo de espera. [TIMEOUT]'
+    code = getattr(reason, 'winerror', None) or getattr(reason, 'errno', None)
+    if code in (10013, errno.EACCES, errno.EPERM):
+        return f'El sistema impidió que Python accediera a la red para conectar con {target}. [NETWORK_PERMISSION]'
+    if code in (10061, errno.ECONNREFUSED):
+        return f'La conexión con {target} fue rechazada. [CONNECTION_REFUSED]'
+    if code in (10054, errno.ECONNRESET):
+        return f'La conexión con {target} se interrumpió. [CONNECTION_RESET]'
+    return f'No se pudo establecer la conexión con {target}. [NETWORK]'
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -24,7 +48,9 @@ def configured():
 def api(path, params=None):
     if not configured():
         raise PosterError('La conexión con TMDB todavía no está configurada.')
-    token = settings.TMDB_READ_ACCESS_TOKEN
+    token = settings.TMDB_READ_ACCESS_TOKEN.strip()
+    if token.lower().startswith('bearer ') or '\n' in token or '\r' in token:
+        raise PosterError('Introduce solo el token de lectura, sin el prefijo Bearer ni saltos de línea. [TOKEN_FORMAT]')
     request = Request('https://api.themoviedb.org/3/' + path + '?' + urlencode(params or {}),
                       headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json'})
     try:
@@ -37,11 +63,19 @@ def api(path, params=None):
             raise PosterError('El proveedor devolvió una respuesta inesperada.')
         return result
     except HTTPError as error:
-        if error.code in (401, 403):
-            raise PosterError('TMDB rechazó el token. Revisa la configuración del servidor.') from None
-        raise PosterError('TMDB no pudo atender la solicitud. Inténtalo más tarde.') from None
-    except (URLError, TimeoutError, OSError, ValueError):
-        raise PosterError('No se pudo conectar con TMDB. Puedes subir el póster manualmente.') from None
+        if error.code == 401:
+            raise PosterError('TMDB rechazó la autenticación. Revisa que utilizas el token de lectura. [HTTP_401]') from None
+        if error.code == 403:
+            raise PosterError('TMDB o un intermediario rechazó el acceso. [HTTP_403]') from None
+        if error.code == 429:
+            raise PosterError('TMDB recibió demasiadas solicitudes. Espera antes de intentarlo de nuevo. [HTTP_429]') from None
+        raise PosterError(f'TMDB no pudo atender la solicitud. [HTTP_{error.code}]') from None
+    except json.JSONDecodeError:
+        raise PosterError('La respuesta recibida no tiene el formato JSON esperado de TMDB. [RESPONSE_FORMAT]') from None
+    except (URLError, TimeoutError, OSError) as error:
+        raise PosterError(connection_message(error)) from None
+    except ValueError:
+        raise PosterError('Revisa el formato del token de lectura. [TOKEN_FORMAT]') from None
 
 
 def image_url(path):
@@ -75,8 +109,10 @@ def download(tmdb_id):
     try:
         with build_opener(NoRedirect).open(Request(url), timeout=8) as response:
             content = response.read(5 * 1024 * 1024 + 1)
-    except (URLError, TimeoutError, OSError):
-        raise PosterError('No se pudo descargar el póster. Inténtalo de nuevo.') from None
+    except HTTPError as error:
+        raise PosterError(f'El servidor de imágenes rechazó la descarga. [IMAGE_HTTP_{error.code}]') from None
+    except (URLError, TimeoutError, OSError) as error:
+        raise PosterError(connection_message(error, 'el servidor de imágenes de TMDB')) from None
     if len(content) > 5 * 1024 * 1024:
         raise PosterError('La imagen supera el límite de 5 MB.')
     return SimpleUploadedFile(f'tmdb-{int(tmdb_id)}.' + url.rsplit('.', 1)[1].lower(), content)
