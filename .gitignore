@@ -1,5 +1,17 @@
 .venv/
+venv/
 media/
-
-echo "__pycache__/" >> .gitignore
-echo "*.pyc" >> .gitignore
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+staticfiles/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.coverage
+htmlcov/
+backups/
+.DS_Store
+Thumbs.db

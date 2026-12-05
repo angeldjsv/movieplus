@@ -1,0 +1,11 @@
+{% load static %}{% static 'img/default-avatar.jpg' as review_default_avatar %}
+<article class="review-card {% if featured %}review-card-featured{% endif %} {% if full_review %}review-card-full{% endif %}" id="review-{{ review.pk }}">
+<a class="review-poster" href="{% url 'pelicula_detail' review.pelicula_id %}"><img src="{{ review.pelicula.poster_url }}" alt="Póster de {{ review.pelicula.titulo }}" width="300" height="450" loading="lazy"></a>
+<div class="review-card-content">
+{% if featured %}<p class="eyebrow review-feature-label">LA ÚLTIMA MIRADA DE LA COMUNIDAD</p>{% endif %}
+<div class="review-author"><img src="{{ review.user.profile.avatar_url|default:review_default_avatar }}" alt="" width="34" height="34"><div><strong>{{ review.user.username }}</strong><time datetime="{{ review.fecha_creacion|date:'c' }}">{{ review.fecha_creacion|date:'d M Y' }}</time></div><span class="review-score">{{ review.rating|floatformat:1 }}<small>/5</small></span></div>
+<h3 class="review-movie-title"><a href="{% url 'pelicula_detail' review.pelicula_id %}">{{ review.pelicula.titulo }}</a></h3><p class="review-movie-meta">{{ review.pelicula.anio_lanzamiento }} · {{ review.pelicula.get_genero_display }}</p>
+<div class="review-stars" role="img" aria-label="Puntuación: {{ review.rating|floatformat:1 }} de 5"><span aria-hidden="true">★★★★★</span><span class="review-stars-fill" aria-hidden="true" style="width:{% widthratio review.rating 5 100 %}%">★★★★★</span></div>
+<div class="review-comment">{% if review.comentario %}{% if full_review %}{{ review.comentario|linebreaksbr }}{% else %}{{ review.comentario|truncatewords:65|linebreaksbr }}{% endif %}{% else %}<p class="review-rating-only">Esta historia dejó una valoración. Las palabras vendrán después.</p>{% endif %}</div>
+<div class="review-card-footer"><a href="{% url 'pelicula_detail' review.pelicula_id %}#review-{{ review.pk }}">{% if full_review %}Ver película{% else %}Ver película y reseñas{% endif %} <span aria-hidden="true">↗</span></a>{% if user == review.user %}<a href="{% url 'crear_review' review.pelicula_id %}">Editar mi reseña</a>{% endif %}</div>
+</div></article>

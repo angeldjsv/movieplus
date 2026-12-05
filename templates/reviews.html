@@ -1,60 +1,14 @@
-{% extends "_base.html" %}
-
+{% extends '_base.html' %}{% load static %}
+{% block title %}Comunidad · MoviePlus{% endblock %}
 {% block content %}
-
-<h1 class="text-center text-accent mb-4">Reviews </h1>
-<h3 class="text-center text-accent mb-5">Aquí podrás ver las reseñas de los usuarios:</h3>
-
-{% for review in reseñas %}
-    <div class="card bg-dark text-light border border-success border-opacity-25 shadow-sm mb-4 p-3 rounded-4">
-        <!-- Usuario, avatar y fecha -->
-        <div class="d-flex align-items-center mb-3">
-            <img src="{{ review.user.profile.avatar.url }}" alt="{{ review.user.username }}"
-                class="rounded-circle me-3 shadow-sm border border-secondary"
-                width="52" height="52" style="object-fit: cover;">
-            <div>
-                <strong class="d-block text-light">{{ review.user.username }}</strong>
-                <small class="d-block" style="color: #a8d5ba; font-size: 0.85rem;">
-                    {{ review.fecha_creacion|date:"d M Y" }}
-                </small>
-            </div>
-        </div>
-
-        <!-- Estrellas SVG -->
-        <div class="star-display d-flex gap-1 mb-2">
-            {% for i in "01234" %}
-                {% if forloop.counter0 < review.estrellas_completas %}
-                    <!-- Estrella completa -->
-                    <svg width="20" height="20" fill="#ffc107" viewBox="0 0 24 24">
-                        <path d="M12 .587l3.668 7.431L24 9.748l-6 5.848L19.335 24 12 20.201 4.665 24 6 15.596 0 9.748l8.332-1.73z"/>
-                    </svg>
-                {% elif forloop.counter0 == review.estrellas_completas and review.media_estrella %}
-                    <!-- Media estrella -->
-                    <svg width="20" height="20" viewBox="0 0 24 24">
-                        <defs>
-                            <linearGradient id="half-review">
-                                <stop offset="50%" stop-color="#ffc107"/>
-                                <stop offset="50%" stop-color="#e4e5e9"/>
-                            </linearGradient>
-                        </defs>
-                        <path fill="url(#half-review)" d="M12 .587l3.668 7.431L24 9.748l-6 5.848L19.335 24 12 20.201 4.665 24 6 15.596 0 9.748l8.332-1.73z"/>
-                    </svg>
-                {% else %}
-                    <!-- Estrella vacía -->
-                    <svg width="20" height="20" fill="#e4e5e9" viewBox="0 0 24 24">
-                        <path d="M12 .587l3.668 7.431L24 9.748l-6 5.848L19.335 24 12 20.201 4.665 24 6 15.596 0 9.748l8.332-1.73z"/>
-                    </svg>
-                {% endif %}
-            {% endfor %}
-        </div>
-
-        <!-- Comentario -->
-        {% if review.comentario %}
-            <p class="mb-0 text-light">{{ review.comentario }}</p>
-        {% endif %}
-    </div>
-{% empty %}
-    <p class="text-muted">No hay reseñas aún.</p>
-{% endfor %}
-
-{% endblock %}
+<header class="community-heading community-cinema-hero"><div><p class="eyebrow">DESPUÉS DE LOS CRÉDITOS</p><h1>Una película.<br><span>Muchas miradas.</span></h1><p>Lo que emociona, lo que sorprende y lo que se queda contigo. El cine también vive en lo que compartimos.</p><a class="btn btn-outline-success" href="{% url 'peliculas' %}">Encuentra tu próxima reseña ↗</a></div>
+{% if community_movies %}<section class="cinema-carousel" aria-label="Películas en conversación" aria-roledescription="carrusel" data-cinema-carousel>
+<div class="cinema-carousel-heading"><h2>En conversación</h2><div class="cinema-carousel-controls"><button class="carousel-motion-control" data-carousel-pause type="button" aria-pressed="false" aria-label="Pausar movimiento automático" title="Pausar movimiento automático"><i class="bi bi-pause-fill" data-carousel-pause-icon aria-hidden="true"></i><span data-carousel-pause-label>Pausar</span></button><button type="button" data-carousel-prev aria-label="Películas anteriores">←</button><button type="button" data-carousel-next aria-label="Películas siguientes">→</button></div></div>
+<div class="cinema-carousel-track" data-carousel-track tabindex="0" aria-label="Recorre las películas con las flechas o deslizando">
+{% for movie in community_movies %}<a class="cinema-carousel-movie" href="{% url 'pelicula_detail' movie.pk %}"><img src="{{ movie.poster_url }}" alt="Póster de {{ movie.titulo }}" width="300" height="450" loading="lazy"><span>{{ movie.titulo }}</span><small>{{ movie.anio_lanzamiento }}</small></a>{% endfor %}
+</div>
+</section>{% endif %}</header>
+<div class="community-bar"><h2>Voces de la comunidad</h2><p>{{ community_stats.reviews }} reseña{{ community_stats.reviews|pluralize }} <span>·</span> {{ community_stats.movies }} película{{ community_stats.movies|pluralize }} <span>·</span> Más recientes primero</p></div>
+<section class="community-grid community-review-feed" aria-label="Reseñas de la comunidad">{% for review in reseñas %}{% include 'components/review_card.html' %}{% empty %}<div class="empty-state"><h2>La conversación empieza contigo.</h2><p>Encuentra una película y comparte tu primera reseña.</p><a class="btn btn-accent" href="{% url 'peliculas' %}">Explorar películas</a></div>{% endfor %}</section>
+{% include 'components/pagination.html' %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/community.js' %}" defer></script>{% endblock %}

@@ -3,20 +3,22 @@
 {% block content %}
 <div class="container mt-5 pt-4">
   <!-- Título principal -->
-  <h1 class="section-title text-accent mb-4">Detalles de la Película</h1>
+  <p><a href="{% url 'peliculas' %}">← Volver al catálogo</a></p>
+  <h1 class="section-title text-accent mb-4">{{ pelicula.titulo }}</h1>
+  {% if perms.pages.change_pelicula %}<p><a href="{% url 'editor_edit' pelicula.pk %}">Editar ficha de la película</a></p>{% endif %}
 
   <!-- Tarjeta principal -->
   <div class="card bg-dark text-light border-0 shadow-sm p-4 mb-5">
     <div class="row g-4 align-items-center">
       <!-- Imagen -->
       <div class="col-md-4 text-center">
-        <img src="{{ pelicula.imagen.url }}" alt="{{ pelicula.titulo }}" class="img-fluid rounded shadow">
+        <img src="{{ pelicula.poster_url }}" alt="{{ pelicula.titulo }}" class="img-fluid rounded shadow detail-poster">
       </div>
 
       <!-- Detalles -->
       <div class="col-md-8">
-        <h2 class="mb-2">{{ pelicula.titulo }}</h2>
-        <p class="text-muted mb-3">{{ pelicula.anio }} • {{ pelicula.duracion }} min • {{ pelicula.genero }}</p>
+        <p class="eyebrow">SINOPSIS Y VALORACIONES</p>
+        <p class="text-muted mb-3">{{ pelicula.anio_lanzamiento }} • {{ pelicula.get_genero_display }} • {{ pelicula.director }}</p>
         <p class="mb-4">{{ pelicula.descripcion }}</p>
 
 <!-- Promedio de estrellas con SVG -->
@@ -56,66 +58,17 @@
 {% endif %}
 
 
-        <!-- Botón reseña -->
-        <a href="{% url 'crear_review' pelicula.id %}" class="btn btn-outline-success">Escribir reseña</a>
+
       </div>
     </div>
   </div>
 
-  <!-- Sección de reseñas -->
-  <h3 class="section-title text-accent mb-3">Reseñas</h3>
-    {% for review in reseñas %}
-    <div class="card bg-dark text-light border border-success border-opacity-25 shadow-sm mb-4 p-3 rounded-4">
-      <!-- Usuario, avatar y fecha -->
-      <div class="d-flex align-items-center mb-3">
-        <!-- Avatar -->
-        <img src="{{ review.user.profile.avatar.url }}" alt="{{ review.user.username }}"
-            class="rounded-circle me-3 shadow-sm border border-secondary"
-            width="52" height="52" style="object-fit: cover;">
+  {% include 'library/movie_controls.html' %}
 
-        <!-- Nombre y fecha -->
-        <div>
-          <strong class="d-block text-light">{{ review.user.username }}</strong>
-          <small class="d-block" style="color: #a8d5ba; font-size: 0.85rem;">{{ review.fecha_creacion|date:"d M Y" }}</small>
-        </div>
-      </div>
-
-      <!-- Estrellas -->
-      <div class="star-display d-flex gap-1 mb-2">
-        {% with ""|center:review.estrellas_completas as completas %}
-          {% for _ in completas %}
-            <svg width="20" height="20" fill="#ffc107" viewBox="0 0 24 24">
-              <path d="M12 .587l3.668 7.431L24 9.748l-6 5.848L19.335 24 12 20.201 4.665 24 6 15.596 0 9.748l8.332-1.73z"/>
-            </svg>
-          {% endfor %}
-        {% endwith %}
-
-        {% if review.media_estrella %}
-          <svg width="20" height="20" viewBox="0 0 24 24">
-            <defs>
-              <linearGradient id="half-review">
-                <stop offset="50%" stop-color="#ffc107"/>
-                <stop offset="50%" stop-color="#e4e5e9"/>
-              </linearGradient>
-            </defs>
-            <path fill="url(#half-review)" d="M12 .587l3.668 7.431L24 9.748l-6 5.848L19.335 24 12 20.201 4.665 24 6 15.596 0 9.748l8.332-1.73z"/>
-          </svg>
-        {% endif %}
-
-        {% with ""|center:review.estrellas_vacias as vacias %}
-          {% for _ in vacias %}
-            <svg width="20" height="20" fill="#e4e5e9" viewBox="0 0 24 24">
-              <path d="M12 .587l3.668 7.431L24 9.748l-6 5.848L19.335 24 12 20.201 4.665 24 6 15.596 0 9.748l8.332-1.73z"/>
-            </svg>
-          {% endfor %}
-        {% endwith %}
-      </div>
-
-      <!-- Comentario -->
-      <p class="mb-0 text-light">{{ review.comentario }}</p>
-    </div>
-    {% empty %}
-    <p class="text-muted">No hay reseñas aún.</p>
-  {% endfor %}
-
+  <h2 class="movie-review-heading">Reseñas de la comunidad</h2>
+  <section class="movie-review-list" aria-label="Reseñas de esta película">
+    {% for review in reseñas %}{% include 'components/review_card.html' with full_review=True %}
+    {% empty %}<div class="empty-state"><h3>Esta historia aún espera tu mirada.</h3><p>No hay reseñas aún.</p></div>{% endfor %}
+  </section>
+</div>
 {% endblock %}

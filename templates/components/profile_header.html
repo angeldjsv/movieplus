@@ -1,0 +1,7 @@
+<header class="personal-header personal-header-simple">
+<div class="personal-identity">
+<img class="personal-avatar" src="{{ perfil.avatar_url }}" alt="Foto de {{ user.username }}" width="96" height="96">
+<div class="personal-intro"><p class="eyebrow">MI ESPACIO DE CINE</p><h1>{{ user.username }}</h1><p class="member-since">En MoviePlus desde {{ user.date_joined|date:'Y' }}</p></div>
+<a class="personal-edit" href="{% url 'editar_perfil' %}?return_to={{ edit_return|default:'profile' }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar mi espacio</a></div>
+<div class="personal-bio">{% if perfil.bio %}{{ perfil.bio|linebreaksbr }}{% else %}<p>Tus películas, tus listas y tu propia mirada. Añade unas palabras sobre ti.</p>{% endif %}</div>
+</header>

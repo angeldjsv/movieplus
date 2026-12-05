@@ -1,0 +1,14 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="numbered-pagination" aria-label="Páginas de resultados">
+  <p class="pagination-summary">{{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} · Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</p>
+  <div class="pagination-links">
+    {% if page_obj.has_previous %}<a data-catalog-link href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Página anterior">← <span>Anterior</span></a>{% endif %}
+    {% for number in page_range %}
+      {% if number == page_obj.paginator.ELLIPSIS %}<span class="page-gap" aria-hidden="true">{{ number }}</span>
+      {% elif number == page_obj.number %}<span class="page-current" aria-current="page" aria-label="Página {{ number }}">{{ number }}</span>
+      {% else %}<a data-catalog-link href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ number }}" aria-label="Ir a la página {{ number }}">{{ number }}</a>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}<a data-catalog-link href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Página siguiente"><span>Siguiente</span> →</a>{% endif %}
+  </div>
+</nav>
+{% endif %}

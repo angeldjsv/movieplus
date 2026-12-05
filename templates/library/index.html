@@ -1,0 +1,27 @@
+{% extends '_base.html' %}
+{% block title %}{% if selected_list %}{{ selected_list.name }}{% else %}Mi biblioteca{% endif %} · MoviePlus{% endblock %}
+{% block content %}
+{% include 'components/profile_header.html' with edit_return='library' %}
+<div class="library-layout personal-library-layout">
+<aside class="library-sidebar" aria-label="Mis listas personalizadas">
+<div class="library-sidebar-heading"><h2>Mis listas</h2><span class="private-label">Privadas</span></div>
+<a class="library-list-link {% if not selected_list %}is-selected{% endif %}" href="{% url 'library' %}" {% if not selected_list %}aria-current="page"{% endif %}><span>Toda mi biblioteca</span><span>{{ counts.total }}</span></a>
+{% for watchlist in watchlists %}<a class="library-list-link {% if watchlist.pk == selected_list.pk %}is-selected{% endif %}" href="{% url 'watchlist_detail' watchlist.pk %}" {% if watchlist.pk == selected_list.pk %}aria-current="page"{% endif %}><span>{{ watchlist.name }}</span><span>{{ watchlist.movie_count }}</span></a>{% empty %}<p class="helptext">Un maratón de domingo, cine con amigos… Dale un nombre a tu próxima selección.</p>{% endfor %}
+<a class="btn btn-outline-success" href="{% url 'watchlist_create' %}">+ Nueva lista</a></aside>
+<section class="library-content" aria-labelledby="library-selection-title">
+<div class="library-section-heading"><div><p class="eyebrow">{% if selected_list %}MI LISTA PERSONAL{% else %}MI BIBLIOTECA{% endif %}</p><h2 id="library-selection-title">{% if selected_list %}{{ selected_list.name }}{% else %}Una colección muy tuya.{% endif %}</h2>{% if selected_list.description %}<p class="helptext">{{ selected_list.description }}</p>{% endif %}</div>{% if selected_list %}<a href="{% url 'watchlist_edit' selected_list.pk %}">Editar lista</a>{% else %}<a href="{% url 'peliculas' %}">Añadir películas ↗</a>{% endif %}</div>
+<nav class="library-tabs" aria-label="Secciones de mi colección">{% for tab in library_tabs %}<a href="{{ tab.url }}" {% if tab.active %}aria-current="page"{% endif %}>{{ tab.label }} <span>{{ tab.count }}</span></a>{% endfor %}</nav>
+<div class="library-selection-toolbar"><p class="result-count" role="status">{{ page_obj.paginator.count }} película{{ page_obj.paginator.count|pluralize }}</p>
+<details class="library-filter-menu" {% if selected_genre %}open{% endif %}><summary><i class="bi bi-sliders2" aria-hidden="true"></i> Género y orden</summary><form method="get">
+{% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}{% if favorite_only %}<input type="hidden" name="favorite" value="1">{% endif %}
+<div><label for="library-genre">Género</label><select id="library-genre" name="genero"><option value="">Todos</option>{% for value,label in generos %}<option value="{{ value }}" {% if selected_genre == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div><label for="library-order">Ordenar</label><select id="library-order" name="orden"><option value="recent" {% if selected_order == 'recent' %}selected{% endif %}>Últimas guardadas</option><option value="title" {% if selected_order == 'title' %}selected{% endif %}>Título: A–Z</option><option value="year" {% if selected_order == 'year' %}selected{% endif %}>Año: más recientes</option></select></div>
+<button class="btn btn-accent" type="submit">Aplicar</button><a href="{{ request.path }}">Restablecer</a></form></details></div>
+<div class="library-movie-grid">
+{% for entry in entries %}<article class="movie-tile library-movie"><a class="movie-art" href="{% url 'pelicula_detail' entry.pelicula_id %}"><img loading="lazy" width="600" height="900" src="{{ entry.pelicula.poster_url }}" alt="Póster de {{ entry.pelicula.titulo }}"></a>
+<div class="movie-copy"><p class="eyebrow">{{ entry.pelicula.anio_lanzamiento }} · {{ entry.pelicula.get_genero_display }}</p><h3><a href="{% url 'pelicula_detail' entry.pelicula_id %}">{{ entry.pelicula.titulo }}</a></h3>
+<div class="library-badges">{% if entry.status %}<span>{{ entry.get_status_display }}</span>{% endif %}{% if entry.favorite %}<span class="favorite-badge">♥ Favorita</span>{% endif %}</div>
+{% if entry.watchlists.all %}<p class="library-memberships">{% for watchlist in entry.watchlists.all %}<a href="{% url 'watchlist_detail' watchlist.pk %}">{{ watchlist.name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<div class="library-movie-actions"><a href="{% url 'pelicula_detail' entry.pelicula_id %}#library-controls">Organizar</a><form method="post" action="{% url 'library_remove' entry.pk %}">{% csrf_token %}<button type="submit" class="text-button" aria-label="Retirar {{ entry.pelicula.titulo }} de mi biblioteca y de todas mis listas">Quitar de biblioteca</button></form></div></div></article>
+{% empty %}<div class="empty-state library-empty"><span aria-hidden="true">✦</span><h3>{% if query or selected_status or selected_genre or favorite_only %}Ninguna película coincide{% elif selected_list %}Esta lista espera su primera historia{% else %}Aquí empieza tu colección{% endif %}</h3><p>Guarda una película del catálogo. Luego decide si verla, volver a ella o reservarla para una ocasión especial.</p><a class="btn btn-accent" href="{% url 'peliculas' %}">Explorar películas</a></div>{% endfor %}
+</div>{% include 'components/pagination.html' %}</section></div>{% endblock %}

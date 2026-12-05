@@ -1,183 +1,160 @@
-from django.shortcuts import render, get_object_or_404, redirect
-from django.views.generic import TemplateView
-from django.views.generic.edit import FormView, CreateView
-from .forms import ProfileForm, RegistroForm
-from .models import Pelicula, Review, Profile
-from math import floor
-from django import forms
-from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.views import LoginView as DjangoLoginView, LogoutView
-from django.db.models import Avg, Count
-from django.urls import reverse_lazy
+"""Page views and authenticated review/profile workflows."""
 from datetime import datetime
 
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView as DjangoLoginView
+from django.core.paginator import Paginator
+from django.db.models import Avg, Count, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from django.views.generic import TemplateView
+from django.views.generic.edit import FormView
 
-# Create your views here.
+from .forms import ProfileForm, RegistroForm, ReviewForm
+from .models import Pelicula, Profile, Review
+from .ratings import calcular_estrellas
+from .pagination import pagination_context
+
+
 class HomePageView(TemplateView):
     template_name = "home.html"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        movies = Pelicula.objects.annotate(_rating=Avg('reviews__rating'), _review_count=Count('reviews'))
+        context.update(movie_count=movies.count(), featured_movies=movies.order_by('-anio_lanzamiento', 'titulo')[:4])
+        return context
+
+
 class AcercaPageView(TemplateView):
     template_name = "acerca.html"
+
+    def get_context_data(self, **kwargs):
+        from .poster_provider import configured
+        context = super().get_context_data(**kwargs)
+        context['tmdb_enabled'] = configured()
+        return context
+
 
 class PeliculasPageView(TemplateView):
     template_name = "peliculas.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
-        genero = self.request.GET.get('genero')
-        decada = self.request.GET.get('decada')
-        orden = self.request.GET.get('orden')
-
-        peliculas = Pelicula.objects.all()
-
+        peliculas = Pelicula.objects.annotate(_rating=Avg('reviews__rating'), _review_count=Count('reviews'))
+        query = self.request.GET.get("q", "").strip()[:100]
+        genero = self.request.GET.get("genero", "")
+        decada = self.request.GET.get("decada", "")
+        orden = self.request.GET.get("orden", "")
+        if query:
+            peliculas = peliculas.filter(Q(titulo__icontains=query) | Q(director__icontains=query))
         if genero:
             peliculas = peliculas.filter(genero=genero)
-
         if decada:
             try:
                 inicio = int(decada)
-                fin = inicio + 9
-                peliculas = peliculas.filter(anio_lanzamiento__range=(inicio, fin))
+                if 1850 <= inicio <= 9990:
+                    peliculas = peliculas.filter(anio_lanzamiento__range=(inicio, inicio + 9))
             except ValueError:
                 pass
-
-        # 🔄 Aplicar ordenamiento
-        if orden == "fecha_asc":
-            peliculas = peliculas.order_by('anio_lanzamiento')
-        elif orden == "fecha_desc":
-            peliculas = peliculas.order_by('-anio_lanzamiento')
-        elif orden == "titulo_desc":
-            peliculas = peliculas.order_by('-titulo')
-        else:
-            # Por defecto: título ascendente
-            peliculas = peliculas.order_by('titulo')
-
-        # Paginación
-        paginator = Paginator(peliculas, 15) # 15 películas por página
-        page_number = self.request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
-
-        context['page_obj'] = page_obj
+        ordering = {
+            "fecha_asc": "anio_lanzamiento",
+            "fecha_desc": "-anio_lanzamiento",
+            "titulo_desc": "-titulo",
+        }.get(orden, "titulo")
+        page_obj = Paginator(peliculas.order_by(ordering, "pk"), 15).get_page(
+            self.request.GET.get("page")
+        )
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        context.update(page_obj=page_obj, query=query, generos=Pelicula.GENEROS_CHOICES,
+                       pagination_query=params.urlencode(), decades=range((datetime.now().year // 10) * 10, 1840, -10))
+        context.update(pagination_context(self.request, page_obj))
         return context
 
-
-from math import floor
 
 class ReviewsPageView(TemplateView):
     template_name = "reviews.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        reseñas = Review.objects.all().order_by('-fecha_creacion')
-
-        for r in reseñas:
-            completas, media, vacías = calcular_estrellas(r.rating)
-            r.estrellas_completas = completas
-            r.media_estrella = bool(media)
-            r.estrellas_vacias = vacías
-
-        context['reseñas'] = reseñas
+        reviews = Review.objects.select_related("user__profile", "pelicula").order_by(
+            "-fecha_creacion", "-pk"
+        )
+        page_obj = Paginator(reviews, 15).get_page(self.request.GET.get("page"))
+        for review in page_obj:
+            review.estrellas_completas, review.media_estrella, review.estrellas_vacias = (
+                calcular_estrellas(review.rating)
+            )
+        context.update(reseñas=page_obj, page_obj=page_obj)
+        context['community_stats'] = Review.objects.aggregate(
+            reviews=Count('pk'), movies=Count('pelicula', distinct=True), people=Count('user', distinct=True)
+        )
+        context['community_movies'] = Pelicula.objects.filter(reviews__isnull=False).distinct().order_by('-anio_lanzamiento', 'pk')[:12]
+        context.update(pagination_context(self.request, page_obj))
         return context
 
 
+def movie_detail_context(request, pelicula):
+    reviews = list(pelicula.reviews.select_related("user__profile").order_by("-fecha_creacion", "-pk"))
+    for review in reviews:
+        review.estrellas_completas, review.media_estrella, review.estrellas_vacias = (
+            calcular_estrellas(review.rating)
+        )
+    context = {"pelicula": pelicula, "reseñas": reviews}
+    if request.user.is_authenticated:
+        from .models import LibraryEntry
+        from .library_forms import LibraryEntryForm
+        entry = LibraryEntry.objects.filter(user=request.user, pelicula=pelicula).first()
+        initial = {'status': entry.status, 'favorite': entry.favorite,
+                   'watchlists': entry.watchlists.filter(user=request.user)} if entry else {}
+        context.update(library_entry=entry, library_form=LibraryEntryForm(user=request.user, initial=initial))
+    return context
 
-
-class ReviewForm(forms.ModelForm):
-    class Meta:
-        model = Review
-        fields = ['rating', 'comentario']
-
-def calcular_estrellas(valor):
-    completas = int(valor)
-    resto = valor - completas
-    media = 1 if 0.25 <= resto < 0.75 else 0
-    vacías = 5 - completas - media
-    return completas, media, vacías
-
-@login_required
 
 def pelicula_detail(request, pk):
     pelicula = get_object_or_404(Pelicula, pk=pk)
-
-    # Obtener reseñas como lista para poder modificarlas
-    reviews = list(pelicula.reviews.select_related('user__profile'))
-
-    # Calcular estrellas por reseña individual
-    for r in reviews:
-        r.estrellas_completas, r.media_estrella, r.estrellas_vacias = calcular_estrellas(r.rating)
-
-    # Obtener reseña del usuario actual (si existe)
-    user_review = Review.objects.filter(pelicula=pelicula, user=request.user).first()
-
-    # Calcular estrellas para el promedio general
-    promedio = pelicula.promedio_rating or 0
-    estrellas_completas, media_estrella, estrellas_vacias = calcular_estrellas(promedio)
-
-    # Procesar formulario de reseña
     if request.method == 'POST':
-        form = ReviewForm(request.POST, instance=user_review)
-        if form.is_valid():
-            review = form.save(commit=False)
-            review.pelicula = pelicula
-            review.user = request.user
-            review.save()
-            return redirect('pelicula_detail', pk=pelicula.pk)
-    else:
-        form = ReviewForm(instance=user_review)
-
-    return render(request, 'pelicula_detail.html', {
-        'pelicula': pelicula,
-        'reseñas': reviews,  # 👈 Este es el que debes usar en el template
-        'form': form,
-        'estrellas_completas': estrellas_completas,
-        'media_estrella': media_estrella,
-        'estrellas_vacias': estrellas_vacias,
-    })
-
-
+        return crear_review(request, pk)
+    return render(request, 'pelicula_detail.html', movie_detail_context(request, pelicula))
 
 
 @login_required
 def crear_review(request, pk):
     pelicula = get_object_or_404(Pelicula, pk=pk)
-    if request.method == 'POST':
-        form = ReviewForm(request.POST)
-        if form.is_valid():
-            review = form.save(commit=False)
-            review.pelicula = pelicula
-            review.user = request.user
-            review.save()
-            return redirect('pelicula_detail', pk=pelicula.pk)
-    else:
-        form = ReviewForm()
+    review = Review.objects.filter(pelicula=pelicula, user=request.user).first()
+    form = ReviewForm(request.POST if request.method == "POST" else None, instance=review)
+    if request.method == "POST" and form.is_valid():
+        # The unique database constraint protects concurrent submissions, too.
+        Review.objects.update_or_create(
+            pelicula=pelicula, user=request.user,
+            defaults={"rating": form.cleaned_data["rating"],
+                      "comentario": form.cleaned_data["comentario"]},
+        )
+        return redirect("pelicula_detail", pk=pk)
+    return render(request, "crear_review.html", {"form": form, "pelicula": pelicula})
 
-    return render(request, 'crear_review.html', {
-        'form': form,
-        'pelicula': pelicula
-    })
 
 @login_required
 def my_profile(request):
-    perfil, _ = Profile.objects.get_or_create(user=request.user)
-    return render(request, 'my_profile.html', {'perfil': perfil})
+    perfil, _ = Profile.objects.select_related('user').get_or_create(user=request.user)
+    reviews = Review.objects.filter(user=request.user).select_related('pelicula').order_by('-fecha_creacion', '-pk')
+    page_obj = Paginator(reviews, 10).get_page(request.GET.get('page'))
+    context = pagination_context(request, page_obj)
+    context.update(perfil=perfil, my_reviews=page_obj)
+    return render(request, 'my_profile.html', context)
+
 
 @login_required
 def editar_perfil(request):
-    # Verifica si el perfil existe, si no lo crea
-    perfil, creado = Profile.objects.get_or_create(user=request.user)
-
-    if request.method == 'POST':
-        form = ProfileForm(request.POST, request.FILES, instance=perfil)
-        if form.is_valid():
-            form.save()
-            return redirect('editar_perfil')
-    else:
-        form = ProfileForm(instance=perfil)
-
-    return render(request, 'editar_perfil.html', {'form': form})
+    perfil, _ = Profile.objects.get_or_create(user=request.user)
+    return_to = request.POST.get('return_to', request.GET.get('return_to', ''))
+    form = ProfileForm(request.POST if request.method == "POST" else None,
+                       request.FILES if request.method == "POST" else None, instance=perfil)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect('library' if return_to == 'library' else 'my_profile')
+    return render(request, "editar_perfil.html", {"form": form, 'perfil': perfil, 'return_to': return_to})
 
 
 class TopPageView(TemplateView):
@@ -185,46 +162,35 @@ class TopPageView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        año_actual = datetime.now().year
-
-        # Top del año
-        top_del_año = (
-            Review.objects
-            .filter(
-                fecha_creacion__year=año_actual,
-                pelicula__anio_lanzamiento=año_actual,
-            )
-            .values('pelicula__id', 'pelicula__titulo', 'pelicula__anio_lanzamiento')
-            .annotate(promedio=Avg('rating'), total=Count('id'))
-            .order_by('-promedio')[:10]
+        year = datetime.now().year
+        def ranking(reviews):
+            return (reviews.values("pelicula__id", "pelicula__titulo", "pelicula__anio_lanzamiento")
+                    .annotate(promedio=Avg("rating"), total=Count("id"))
+                    .order_by("-promedio", "-total", "pelicula__titulo", "pelicula__id")[:10])
+        movies = Pelicula.objects.annotate(_rating=Avg('reviews__rating'), _review_count=Count('reviews'))
+        context.update(favorites=movies.filter(_review_count__gt=0).order_by('-_rating', '-_review_count', 'titulo')[:8],
+                       recent=movies.order_by('-anio_lanzamiento', 'titulo')[:4],
+                       genres=Pelicula.GENEROS_CHOICES)
+        context.update(
+            top_del_año=ranking(Review.objects.filter(
+                fecha_creacion__year=year, pelicula__anio_lanzamiento=year)),
+            top_general=ranking(Review.objects.all()), año_actual=year,
         )
-
-        # Top general
-        top_general = (
-            Review.objects
-            .values('pelicula__id', 'pelicula__titulo', 'pelicula__anio_lanzamiento')
-            .annotate(promedio=Avg('rating'), total=Count('id'))
-            .order_by('-promedio')[:10]
-        )
-
-        context['top_del_año'] = top_del_año
-        context['top_general'] = top_general
-        context['año_actual'] = año_actual
         return context
 
 
 class SignupView(FormView):
     template_name = "signup.html"
-    form_class = RegistroForm  # usa el formulario traducido
-    success_url = reverse_lazy('login')
+    form_class = RegistroForm
+    success_url = reverse_lazy("login")
 
     def form_valid(self, form):
         form.save()
         return super().form_valid(form)
 
-    
+
 class LoginView(DjangoLoginView):
-    template_name = 'login.html'
+    template_name = "login.html"
     redirect_authenticated_user = True
 
 

@@ -1,109 +1,43 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    {% load static %}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Movie+</title>
-
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- BootStrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <!-- CSS personalizado -->
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
-    
-
-    {% block extra_head %}{% endblock %}
-</head>
-<body class="bg-dark text-light" style="padding-top:70px;">
-
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top">
-        <div class="container-fluid">
-            <!-- Logo a la izquierda -->
-            <a class="navbar-brand d-flex align-items-center text-accent" href="{% url 'home' %}">
-                <img src="{% static 'img/logo.png' %}" alt="Logo" style="height: 38px;" class="me-2">
-            </a>
-
-            <!-- Botón hamburguesa -->
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <!-- Contenido colapsable -->
-            <div class="collapse navbar-collapse" id="navbarContent">
-                <!-- Secciones centradas -->
-                <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'peliculas' %}">Películas</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'top' %}">Top 10</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'reviews' %}">Reviews</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'acerca' %}">Acerca</a></li>
-                </ul>
-
-                <!-- Usuario a la derecha -->
-                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-                    {% if user.is_authenticated %}
-                        {% with user.profile as perfil %}
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="perfilDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <img src="{{ perfil.avatar.url }}" alt="Avatar" class="rounded-circle border border-success me-2" style="width: 32px; height: 32px;">
-                                    {{ user.username }}
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end bg-dark border-0 shadow" aria-labelledby="perfilDropdown">
-                                    <li><a class="dropdown-item text-light" href="{% url 'my_profile' %}">Mi perfil</a></li>
-                                    <li>
-                                        <form method="post" action="{% url 'logout' %}">
-                                            {% csrf_token %}
-                                            <button type="submit" class="dropdown-item text-light">Cerrar sesión</button>
-                                        </form>
-                                    </li>
-                                </ul>
-                            </li>
-                        {% endwith %}
-                    {% else %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'signup' %}">Registrarse</a></li>
-                    {% endif %}
-                </ul>
-            </div>
-        </div>
-    </nav>
-
-
-    <div class="container mt-5">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-info alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
-
-
-        {% block content %}
-
-        {% endblock %}
-    </div>
-
-    <footer class="footer mt-5 py-4 text-center">
-        <div class="social-icons">
-            <a href="https://www.instagram.com/movie.plus.ve?igsh=MWpqMGxlNHJ1Mm5xNA%3D%3D&utm_source=qr" target="_blank" class="social-link">
-                <i class="fab fa-instagram"></i>
-            </a>
-            <a href="https://www.tiktok.com/@movie.plus.ve?_t=ZM-8yrbSKU1XqI&_r=1" target="_blank" class="social-link">
-                <i class="fab fa-tiktok"></i>
-            </a>
-            <a href="https://x.com/movieplus_ve?s=21" target="_blank" class="social-link">
-                <i class="fab fa-x-twitter"></i>
-            </a>
-        </div>
-        <p class="footer-text mt-3">© 2025 MoviePlus. Todos los derechos reservados.</p>
-    </footer>
-    
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+{% load static %}{% static 'img/default-avatar.jpg' as default_avatar %}
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}MoviePlus · Cine y comunidad{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/styles.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'css/library.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/community.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'css/cinema-refresh.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'css/experience.css' %}?v=1">{% block extra_head %}{% endblock %}</head>
+<body class="text-light" style="padding-top:76px;">
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top movieplus-nav" aria-label="Navegación principal"><div class="container-fluid">
+<a class="navbar-brand" href="{% url 'home' %}"><img src="{% static 'img/logo.png' %}" alt="MoviePlus · Inicio" height="38"></a>
+<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Abrir menú de navegación"><span class="navbar-toggler-icon"></span></button>
+<div class="collapse navbar-collapse" id="navbarContent">
+<div class="nav-discover-group"><span class="nav-group-label">Descubrir cine</span><ul class="navbar-nav nav-primary">
+<li class="nav-item"><a class="nav-link" href="{% url 'peliculas' %}" {% if request.resolver_match.url_name == 'peliculas' %}aria-current="page"{% endif %}>Explorar</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'descubrir' %}" {% if request.resolver_match.url_name == 'descubrir' or request.resolver_match.url_name == 'top' %}aria-current="page"{% endif %}>Descubrir</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'reviews' %}" {% if request.resolver_match.url_name == 'reviews' %}aria-current="page"{% endif %}>Comunidad</a></li>
+</ul></div>
+<div class="nav-account-group"><span class="nav-group-label">Tu espacio</span>
+{% if user.is_authenticated %}
+<a class="nav-library-link" href="{% url 'library' %}" {% if '/mi-biblioteca/' in request.path %}aria-current="page"{% endif %}><i class="bi bi-collection" aria-hidden="true"></i> Mi biblioteca</a>
+<div class="dropdown nav-profile"><button class="nav-profile-button dropdown-toggle" type="button" id="perfilDropdown" data-bs-toggle="dropdown" aria-expanded="false"><img src="{{ user.profile.avatar_url|default:default_avatar }}" alt="" width="32" height="32"><span>{{ user.username }}</span></button>
+<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="perfilDropdown">
+<li><span class="dropdown-header">MI CUENTA</span></li>
+<li><a class="dropdown-item text-light" href="{% url 'my_profile' %}">Mi perfil y reseñas</a></li>
+<li><a class="dropdown-item text-light" href="{% url 'editar_perfil' %}?return_to=library">Editar mi espacio</a></li>
+{% if user.is_staff and perms.pages.change_pelicula %}<li><hr class="dropdown-divider"></li><li><span class="dropdown-header">ADMINISTRACIÓN</span></li><li><a class="dropdown-item text-light" href="{% url 'editor_dashboard' %}">Gestionar catálogo</a></li>{% endif %}
+<li><hr class="dropdown-divider"></li><li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="dropdown-item text-light">Cerrar sesión</button></form></li>
+</ul></div>
+{% else %}<a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a><a class="btn btn-accent nav-signup" href="{% url 'signup' %}">Crear cuenta</a>{% endif %}
+</div></div></div></nav>
+<main id="main-content" class="site-main">{% for message in messages %}<div class="alert alert-info alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button></div>{% endfor %}{% block content %}{% endblock %}</main>
+<footer class="footer mt-5 py-4 text-center"><a class="footer-about" href="{% url 'acerca' %}">Acerca de MoviePlus</a><div class="social-icons">
+<a href="https://www.instagram.com/movie.plus.ve?igsh=MWpqMGxlNHJ1Mm5xNA%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+<a href="https://www.tiktok.com/@movie.plus.ve?_t=ZM-8yrbSKU1XqI&_r=1" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
+<a href="https://x.com/movieplus_ve?s=21" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="X"><i class="fab fa-x-twitter" aria-hidden="true"></i></a>
+</div><p class="footer-text mt-3">© {% now 'Y' %} MoviePlus. Todos los derechos reservados.</p><p class="footer-text">Datos y portadas<br><a class="footer-tmdb" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="TMDB" width="110" height="30"></a><br>This product uses the TMDB API but is not endorsed or certified by TMDB.</p></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>{% block scripts %}{% endblock %}</body></html>

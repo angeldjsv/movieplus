@@ -1,0 +1,3 @@
+{% extends '_base.html' %}
+{% block title %}Eliminar lista · MoviePlus{% endblock %}
+{% block content %}<section class="form-shell"><p class="eyebrow">MI BIBLIOTECA</p><h1>¿Eliminar «{{ watchlist.name }}»?</h1><p>Se elimina esta lista. Tus películas marcadas como vistas, por ver o favoritas y sus reseñas se conservan. Las películas guardadas únicamente en esta lista saldrán de tu biblioteca.</p><form method="post">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Eliminar esta lista</button></form><a href="{% url 'watchlist_detail' watchlist.pk %}">Cancelar y volver</a></section>{% endblock %}

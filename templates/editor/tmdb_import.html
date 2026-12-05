@@ -1,0 +1,12 @@
+{% extends '_base.html' %}{% load static %}
+{% block title %}Importar desde TMDB · MoviePlus{% endblock %}
+{% block content %}
+<div class="section-heading"><div><p class="eyebrow">CATÁLOGO · IMPORTACIÓN AUTOMÁTICA</p><h1>Más cine. Menos trabajo.</h1><p class="text-muted">Título, sinopsis, año, género, director y portada, directamente desde TMDB.</p></div><a href="{% url 'editor_dashboard' %}">← Volver a gestión</a></div>
+<div class="tmdb-import-layout"><section class="editor-form"><h2>Añade más historias</h2><p>Ahora tienes <strong>{{ total }} películas</strong>. Indica cuántas quieres añadir en esta importación: si eliges 60, se buscarán 60 películas nuevas.</p>
+{% if error %}<div class="form-errors" role="alert">{{ error }}</div>{% endif %}
+<form method="post" data-import-setup>{% csrf_token %}{% include 'components/form_fields.html' %}<button class="btn btn-accent" type="submit">Preparar selección y ver muestra</button><p class="helptext" data-setup-status role="status">Todavía no se añadirán películas.</p></form></section>
+<aside class="poster-guide"><h2>Antes de importar</h2><ul><li>Selección en español y películas ya estrenadas.</li><li>Sin duplicar las fichas que ya tienes.</li><li>Las fichas actuales y sus reseñas se conservan.</li><li>Importación con progreso y posibilidad de pausar o reanudar.</li><li>Las valoraciones de la comunidad siguen siendo las de tus usuarios.</li></ul><p>Se descargan las portadas; el catálogo seguirá mostrando las guardadas aunque TMDB no responda después.</p></aside></div>
+{% if recent_jobs %}<section class="tmdb-recent-jobs"><h2>Importaciones recientes</h2>{% for job in recent_jobs %}<a href="{% url 'tmdb_import_job' job.pk %}">{% if job.quantity %}Añadir {{ job.quantity }} películas{% else %}Objetivo anterior: {{ job.target }} en total{% endif %} · {{ job.added }} añadidas · {{ job.created_at|date:'d M H:i' }} →</a>{% endfor %}</section>{% endif %}
+{% include 'components/tmdb_attribution.html' %}
+{% endblock %}
+{% block scripts %}<script>document.querySelector('[data-import-setup]').addEventListener('submit', function () { this.querySelector('button').disabled = true; this.querySelector('[data-setup-status]').textContent = 'Preparando la selección de TMDB… Puede tardar unos segundos.'; });</script>{% endblock %}

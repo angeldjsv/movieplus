@@ -1,0 +1,17 @@
+{% extends '_base.html' %}{% load static %}
+{% block title %}Importación TMDB · MoviePlus{% endblock %}
+{% block content %}
+<div class="section-heading"><div><p class="eyebrow">TMDB · SELECCIÓN LISTA</p><h1>Tu catálogo, en marcha.</h1><p class="text-muted">{% if job.quantity %}Añadiremos {{ job.quantity }} películas nuevas a tu catálogo.{% else %}Objetivo anterior: {{ job.target }} películas en total.{% endif %}</p></div><a href="{% url 'editor_dashboard' %}">Ver catálogo →</a></div>
+<section class="editor-form tmdb-job" data-tmdb-job data-step-url="{% url 'tmdb_import_step' job.pk %}">
+{{ progress|json_script:'tmdb-job-state' }}
+<form>{% csrf_token %}</form>
+<div class="tmdb-job-count"><strong data-job-completed>{{ progress.completed }}</strong><span>/ {{ progress.goal }} películas{% if job.quantity %} añadidas{% endif %}</span></div>
+<progress data-job-progress max="{{ progress.goal }}" value="{{ progress.completed }}" aria-label="{% if job.quantity %}Películas añadidas en esta importación{% else %}Películas del catálogo{% endif %}"></progress>
+<p data-job-status role="status" aria-live="polite">{% if progress.done and progress.reached %}Objetivo alcanzado.{% elif progress.done %}La selección se agotó. Puedes preparar otra para completar el objetivo.{% elif progress.error %}{{ progress.error }}{% else %}Revisa la muestra y pulsa comenzar cuando quieras añadir las películas.{% endif %}</p>
+<div class="hero-actions"><button class="btn btn-accent" type="button" data-job-start {% if progress.done %}disabled{% endif %}>{% if job.cursor %}Reanudar importación{% else %}Comenzar importación{% endif %}</button><button class="btn btn-outline-success" type="button" data-job-pause disabled>Pausar</button><a class="btn btn-outline-success" href="{% url 'tmdb_import' %}">Preparar otra selección</a></div>
+<p class="helptext">Mantén esta pestaña abierta durante la carga. Si la cierras o la conexión falla, vuelve a esta página y reanuda.</p>
+<div class="tmdb-job-stats"><span><strong data-job-count>{{ progress.count }}</strong> en el catálogo</span><span><strong data-job-added>{{ progress.added }}</strong> añadidas</span><span><strong data-job-skipped>{{ progress.skipped }}</strong> ya existentes</span><span><strong data-job-failed>{{ progress.failed }}</strong> omitidas por datos o imagen</span></div>
+</section>
+{% if preview %}<section class="tmdb-preview"><div class="section-heading"><div><p class="eyebrow">UNA MUESTRA DE LA SELECCIÓN</p><h2>{{ job.candidates|length }} candidatas disponibles</h2></div></div><div class="tmdb-preview-grid">{% for movie in preview %}<article><img src="{{ movie.image }}" alt="Póster de {{ movie.title }}" width="300" height="450" loading="lazy"><h3>{{ movie.title }}</h3><p>{{ movie.year }}</p></article>{% endfor %}</div></section>{% endif %}
+{% include 'components/tmdb_attribution.html' %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/tmdb-import.js' %}" defer></script>{% endblock %}

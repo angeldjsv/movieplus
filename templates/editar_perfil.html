@@ -1,12 +1,3 @@
-{% extends "_base.html" %}
-{% load static %}
-
-{% block content %}
-<h2>Editar Perfil</h2>
-
-<form method="POST" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Guardar cambios</button>
-</form>
-{% endblock %}
+{% extends '_base.html' %}
+{% block title %}Editar mi espacio · MoviePlus{% endblock %}
+{% block content %}<section class="form-shell personal-edit-form"><p class="eyebrow">TU FOTO · TU HISTORIA</p><h1>Hazlo tuyo.</h1><p class="text-muted">Tu biblioteca empieza por ti. Elige una foto, cuenta algo de ti y dale personalidad a tu biblioteca.</p><div class="profile-edit-preview"><img src="{{ perfil.avatar_url }}" alt="Tu foto actual" width="64" height="64"><div><strong>{{ user.username }}</strong><p>Así te reconocen en MoviePlus.</p></div></div><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="return_to" value="{{ return_to }}">{% include 'components/form_fields.html' %}<button class="btn btn-accent" type="submit">Guardar mi espacio</button></form><a href="{% if return_to == 'library' %}{% url 'library' %}{% else %}{% url 'my_profile' %}{% endif %}">← Volver sin guardar</a></section>{% endblock %}

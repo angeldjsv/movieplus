@@ -1,0 +1,14 @@
+{% extends '_base.html' %}
+{% load static %}
+{% block content %}
+<section class="editor-import"><h1>Importar películas por CSV</h1>
+<p>Máximo 200 filas, CSV UTF-8, hasta 512 KB. Se añadirán películas nuevas; los títulos existentes no se sobrescriben.</p>
+<p><a href="{% static 'examples/movieplus-template.csv' %}" download>Descargar plantilla de ejemplo</a>. Género: utiliza la clave del formulario, por ejemplo drama, comedia, accion o ciencia_ficcion. Los pósteres se añaden después; mientras tanto se muestra la imagen de respaldo.</p>
+{% if error %}<p class="errornote" role="alert">{{ error }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<p><label for="csv">Archivo CSV:</label><input type="file" name="csv" id="csv" accept=".csv,text/csv" required></p><input type="submit" value="Previsualizar archivo"></form>
+{% if errors %}<h2>Corrige estas filas antes de importar</h2><ul class="errorlist">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% if skipped %}<h2>Se omitirán {{ skipped|length }} duplicados</h2><ul>{% for title in skipped %}<li>{{ title }}</li>{% endfor %}</ul>{% endif %}
+{% if rows %}<h2>{{ rows|length }} películas nuevas</h2><table><thead><tr><th>Título</th><th>Año</th><th>Director</th><th>Género</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.titulo }}</td><td>{{ row.anio_lanzamiento }}</td><td>{{ row.director }}</td><td>{{ row.genero }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if token %}<form method="post">{% csrf_token %}<input type="hidden" name="confirmation" value="{{ token }}"><p><button type="submit">Confirmar importación de {{ rows|length }} películas</button></p></form>{% endif %}
+<p><a href="{% url 'editor_dashboard' %}">Volver a gestión</a></p>
+</section>{% endblock %}

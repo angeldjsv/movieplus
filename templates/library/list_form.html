@@ -1,0 +1,7 @@
+{% extends '_base.html' %}
+{% block title %}{% if watchlist %}Editar lista{% else %}Crear lista{% endif %} · MoviePlus{% endblock %}
+{% block content %}
+<section class="form-shell library-list-form"><p class="eyebrow">MI BIBLIOTECA · LISTAS PERSONALES</p><h1>{% if watchlist %}Dale tu toque.{% else %}Una lista, muchas historias.{% endif %}</h1><p class="text-muted">Agrupa películas para una ocasión, un género o un maratón. Esta lista es privada.</p>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="field-group">{{ field.label_tag }}{{ field }}{% if field.errors %}<div class="form-errors" role="alert">{{ field.errors }}</div>{% endif %}</div>{% endfor %}<button type="submit" class="btn btn-accent">{% if watchlist %}Guardar cambios{% else %}Crear mi lista{% endif %}</button></form>
+<div class="library-list-toolbar"><a href="{% if watchlist %}{% url 'watchlist_detail' watchlist.pk %}{% else %}{% url 'library' %}{% endif %}">← Volver</a>{% if watchlist %}<a class="danger-link" href="{% url 'watchlist_delete' watchlist.pk %}">Eliminar lista</a>{% endif %}</div></section>
+{% endblock %}
