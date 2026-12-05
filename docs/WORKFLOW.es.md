@@ -56,5 +56,14 @@ Abre un pull request, revisa las pruebas y fusiona cuando esté listo. Usa commi
 ## Datos locales
 db.sqlite3, media, backups, .venv y .env.tmdb.json se conservan localmente y están excluidos de Git. Guarda base de datos y media juntas para recuperar el catálogo y sus portadas. No publiques usuarios históricos, contraseñas, tokens ni enlaces de recuperación.
 
+Antes de cambiar de rama o actualizar una instalación con datos propios:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/backup.py
+git switch --no-overwrite-ignore nombre-de-la-rama
+```
+
+El respaldo ZIP reúne una copia consistente de SQLite y los archivos de media, dentro de backups. Contiene datos privados y no debe subirse al repositorio. Una regla de .gitignore no protege un archivo si una rama antigua lo tenía versionado; por eso el cambio de rama debe rechazar la sobrescritura de archivos ignorados.
+
 ## Qué falta para desplegar
 El repositorio y el portafolio público no equivalen a una aplicación Django desplegada. Antes de publicar la aplicación: configurar alojamiento, HTTPS, almacenamiento persistente, correo SMTP y variables privadas; verificar DNS normal para TMDB. El acceso con Google/Facebook está fuera de la versión actual.
